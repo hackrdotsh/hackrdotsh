@@ -339,6 +339,28 @@
   padding: 0.15em 0.35em;
 }
 
+.blog-prose table {
+  width: 100%;
+  margin-top: 1.5em;
+  margin-bottom: 1.5em;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.blog-prose th,
+.blog-prose td {
+  padding: 0.6em 1em 0.6em 0;
+  border-bottom: 1px solid var(--surface-3);
+  text-align: left;
+  vertical-align: top;
+}
+
+.blog-prose th {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
 .blog-prose blockquote {
   border-left: 2px solid var(--accent);
   color: var(--muted-foreground);
