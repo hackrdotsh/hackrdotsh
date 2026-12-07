@@ -60,7 +60,7 @@ Values only ever use letters, digits and `_ . , + / = -`, so there's nothing to 
 
 A complete integration for a shell script looks like this:
 
-```
+```sh
 forward() {
   printf '\033]6769;ports=%s\033\\' "$1"
 }

@@ -1,11 +1,11 @@
 import { ArrowLeft } from "lucide-react";
-import { marked } from "marked";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "~/components/page-header";
 import { Button } from "~/components/ui/button";
 import { getAllSlugs, getPostBySlug } from "~/lib/blog";
 import { generatePageMetadata } from "~/lib/metadata";
+import { renderPost } from "~/lib/render-post";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -41,7 +41,7 @@ export default async function BlogPost({ params }: PageProps) {
     notFound();
   }
 
-  const html = await marked(post.content);
+  const html = await renderPost(post.content);
 
   return (
     <main id="main-content" tabIndex={-1}>

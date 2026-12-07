@@ -33,6 +33,9 @@ const colors = [
   { name: "accent", className: "bg-accent" },
   { name: "danger", className: "bg-danger" },
   { name: "danger-surface", className: "bg-danger-surface" },
+  { name: "code-string", className: "bg-code-string" },
+  { name: "code-number", className: "bg-code-number" },
+  { name: "code-variable", className: "bg-code-variable" },
 ];
 
 const headingSizes = [

@@ -25,6 +25,9 @@
   --color-faint: var(--faint);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-code-string: var(--code-string);
+  --color-code-number: var(--code-number);
+  --color-code-variable: var(--code-variable);
   --color-danger: var(--danger);
   --color-danger-surface: var(--danger-surface);
   --color-destructive: var(--destructive);
@@ -75,6 +78,9 @@
   --faint: oklch(0.5 0.008 85);
   --accent: oklch(0.7 0.19 170);
   --accent-foreground: oklch(0.156 0.003 75);
+  --code-string: oklch(0.82 0.1 85);
+  --code-number: oklch(0.78 0.11 45);
+  --code-variable: oklch(0.8 0.07 220);
   --danger: oklch(0.76 0.14 25);
   --danger-surface: oklch(0.22 0.05 25);
   --danger-surface-strong: oklch(0.27 0.07 25);
@@ -332,6 +338,54 @@
 .blog-prose code {
   font-family: var(--font-jetbrains);
   font-size: 0.875em;
+}
+
+/* Code colouring (highlight.js token classes). Mint marks what a line does;
+   strings and numbers take the two warm tones, the rest stays near the text. */
+.blog-prose .hljs-comment,
+.blog-prose .hljs-quote,
+.blog-prose .hljs-meta {
+  color: var(--faint);
+}
+
+.blog-prose .hljs-keyword,
+.blog-prose .hljs-built_in,
+.blog-prose .hljs-selector-tag,
+.blog-prose .hljs-section,
+.blog-prose .hljs-name {
+  color: var(--accent);
+}
+
+.blog-prose .hljs-string,
+.blog-prose .hljs-regexp,
+.blog-prose .hljs-addition {
+  color: var(--code-string);
+}
+
+.blog-prose .hljs-number,
+.blog-prose .hljs-literal,
+.blog-prose .hljs-symbol,
+.blog-prose .hljs-deletion {
+  color: var(--code-number);
+}
+
+.blog-prose .hljs-variable,
+.blog-prose .hljs-template-variable,
+.blog-prose .hljs-attr,
+.blog-prose .hljs-attribute,
+.blog-prose .hljs-property,
+.blog-prose .hljs-params {
+  color: var(--code-variable);
+}
+
+.blog-prose .hljs-title,
+.blog-prose .hljs-type {
+  color: var(--foreground);
+}
+
+.blog-prose .hljs-punctuation,
+.blog-prose .hljs-operator {
+  color: var(--muted-foreground);
 }
 
 .blog-prose :not(pre) > code {
