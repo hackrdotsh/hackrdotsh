@@ -1,48 +1,56 @@
 ---
 title: Let programs ask for their own port forwards (OSC 6769)
-description: A proposed terminal escape sequence so a program on a remote machine can ask for the ports it needs, and I can stop digging through logs for port numbers
+description: A proposed terminal escape sequence so a program on a remote machine can ask for the ports it needs to serve, and I can stop digging through logs for port numbers
 date: 2026-11-26
 ---
 
-I wrote up a proposal for a new terminal escape sequence: OSC 6769, Port Forwarding Requests. A program running on some other machine prints it, the terminal pops up a dialog saying "this thing wants ports 3002 and 9229 forwarded", and I hit accept or reject. That's it.
+I wrote up a proposal for a new terminal escape sequence: OSC 6769, Port Forwarding Requests. A program running on some other machine can emit an OSC 6769 sequence which prompts any listening terminal to accept or reject a port forwarding request. The terminal pops up a dialog saying "\<program\> wants ports 3002 and 9229 forwarded", and then the user has the ability to hit accept or reject.
 
 Here's what a dev server would send to ask for its HTTP port and its debugger port:
 
 ```
-ESC ] 6769 ; ports=3002,9229:app=vite ESC \
+ESC ] 6769 ; ports=3002(web),9229(debugger):app=vite ESC \
 ```
 
-Nothing implements this yet. It's a draft, and I'd much rather hear what's wrong with it now than after someone builds on it.
+This is implemented in my own rex client, [Rexia](https://rexia.app/), however, this is very much still a draft and accepting feedback.
+
+We also have a test program that demonstrates it:
+
+```sh
+#!/bin/bash
+# test-osc.sh: Emit an OSC 6769 sequence to request port forwarding
+printf '\033]6769;ports=3002,9229(debugger):app=test-app:msg=Testing%20OSC%207269%20requests\033\\'
+echo "Waiting for terminal response..."
+read -r response
+echo "Terminal replied: $response"
+```
+
+And then one that closes the forwards:
+
+```sh
+#!/bin/bash
+# test-osc-close.sh: Emit an OSC 6769 sequence to close port forwarding
+printf '\033]6769;op=close:ports=3002,9229:app=test-app:msg=Closing%20ports\033\\'
+echo "Waiting for terminal response..."
+read -r response
+echo "Terminal replied: $response"
+```
 
 ## The problem
 
-Most of my work happens on a machine I'm not sitting at. The setup I'm actually using right now: infernape is the host, flareon is the client (the laptop I'm typing on). Shell, editor, builds and dev servers all run on infernape. The browser runs on flareon.
+Most of my work happens on a machine I'm not sitting at. The setup I'm actually using right now: `infernape` is my much more powerful home PC that sits at home with blazing fast internet, `flareon` is the laptop I use on the daily, often with spotty internet. Shell, editor, builds and dev servers all run on `infernape`. The browser runs on `flareon`.
 
-So when `pnpm dev` tells me it's up on `localhost:3002`, that's infernape's localhost. Open it on flareon and you get a refused connection, because nothing is listening there.
-
-There are programs that fix this for you. Superlogical's Rex is the one I use: it takes a port on the host and forwards it to `localhost:<port>` on the client, so `localhost:3002` on flareon behaves like I'm sitting at infernape. The forwarding is great when it's on. Getting it turned on is the annoying part.
-
-## How it works today, and why it bugs me
-
-In Rex you either ctrl+click a URL the program printed, or you tell it which ports to forward by hand. With plain `ssh` it's a `-L` flag per port. Either way, I'm the one who has to know the port.
-
-Clicking falls apart quickly. Half the time the port gets printed exactly once, right at the start, and then it scrolls away under a long sea of logs. The other half, nothing gets printed at all. And honestly that's fair! The program assumes I'm on the same machine, so why would it announce a port I'm supposed to already know about? It's written to just work.
-
-So I end up specifying ports by hand, which means knowing all of them before I start. That includes the ones I never picked: the hot reload websocket, the debugger, the database studio, the little listener a CLI spins up for an OAuth callback. I usually learn about each of those when something fails to load and I go figure out why.
-
-Some tools try to guess instead. They scan the output for anything that looks like a URL, or watch the host for new listening sockets (VS Code's remote port forwarding can do both). Scanning output has the same problem as clicking, since the program still has to print something. Watching sockets forwards everything that opens, whether I care about it or not.
-
-What gets me is that the program already knows which ports it opened. It picked them. Every one of these approaches has the terminal (or me) trying to reverse engineer that, and nobody just asks the program.
+So when `pnpm dev` tells me it's up on `localhost:3002`, that's infernape's localhost. Open it on flareon and you get a refused connection, because nothing is listening there. Rex solves this using their port forwarding feature but it requires you to either manually type the port number or click on the URL within the terminal which might be hard to find or was never printed or was cleared.
 
 ## The request
 
-So let the program ask. It writes the request to the pty it already has. That's the one channel that reaches the terminal through SSH, containers, and whatever else sits between the two machines. Terminals that don't know the sequence ignore it, so it's safe to send everywhere.
+So the solution I'm proposing is to let the program ask. It writes the request to the pty it already has access to. That's the one channel that reaches the terminal through SSH, containers, and whatever else sits between the two machines. Terminals that don't know the sequence ignore it, so it's safe to send everywhere.
 
 The body is `key=value` pairs separated by `:`. Only `ports` is required.
 
 | Key | Value | Meaning |
 | --- | --- | --- |
-| `ports` | Up to 16 port numbers, separated by `,` | TCP ports on the host's loopback that the program wants reachable on the client |
+| `ports` | Up to 16 port numbers, separated by `,`, with optional labels in parentheses (labels need not match on open and close and can be non-unique) | TCP ports on the host's loopback that the program wants reachable on the client |
 | `op` | `open` or `close` | Defaults to `open`. `close` gives back forwards this terminal opened earlier |
 | `app` | Up to 32 characters | A stable name for the program, like `vite` or `psql`, shown in the dialog |
 | `msg` | base64 of one line of UTF-8 | Why the program wants the ports, shown in the dialog |
@@ -67,9 +75,7 @@ Plain POSIX `sh`. No SDK, no socket to find, no environment variable to check.
 
 By "terminal" I mean whichever layer owns the connection between client and host. That could be a terminal with its own remote protocol like Rex, an SSH client, or a multiplexer. If your terminal is only drawing a local `ssh` process, it has no way to open a forward, so it ignores the request like any other sequence it doesn't know.
 
-When a request comes in, the terminal first drops any ports it's already forwarding for that session. Asking twice is harmless and shouldn't pop a second dialog. For whatever's left, it asks me once, in one dialog that names the host, the ports, and `app` and `msg` if they were sent.
-
-For each port I approve, it listens on flareon's loopback at the same port number and connects that to the same port on infernape's loopback. Keeping the number the same is deliberate. The whole point is that `localhost:3002` means the same thing on both machines, and OAuth callbacks and hardcoded URLs rely on that. If flareon already has something on 3002, that port fails. The terminal doesn't quietly pick a different one.
+When a request comes in, the terminal is notified of the host and the ports being requested. If the client terminal is already forwarding those ports and the session matches, it displays a message indicating they are already forwarded and asks if you want to add the remaining ones (if any). If all ports are already forwarded, it simply returns without showing a dialog. If the ports are taken either by other hosts or by other apps in general, it shows an error dialog listing which ports are busy. It also could potentially show a kill processes button that terminates the process holding the aforementioned occupied ports.
 
 A forward sticks around until the program sends `op=close`, the session ends, or I remove it myself. A terminal can also drop it when the program that asked exits.
 
@@ -105,17 +111,8 @@ The rules that follow from that:
 
 An approved forward is as powerful as `ssh -L`. Anything on the client can reach that port afterwards, including whatever web page I have open. So the dialog needs to be hard to approve by accident.
 
-## Things I haven't figured out
-
-- **Per-port labels.** One `msg` covers the whole request. Something with a web server and a debugger might want to label each port separately. I left it out to keep the format flat.
-- **Remapping.** Failing when the client port is taken keeps `localhost` honest, but sometimes I'd rather get a different local port than nothing. Maybe an opt-in key.
-- **Nested hops.** A container on a host I reach over SSH is two connections. Each layer could forward its own hop and pass the request outward. I haven't worked through it.
-- **tmux.** It drops sequences it doesn't know unless the program wraps them for passthrough. That's true of every new OSC, and I don't have a better answer.
-- **UDP and Unix sockets.** This only covers TCP. Those might need keys of their own.
-- **The number.** I searched for other uses of 6769 and didn't find any. If you know of one, please tell me.
+Onviously, these don't necessarily need to be followed but these are, in my view, essential for this proposal to work in a secure and safe manner.
 
 ## Tell me what's wrong with it
 
-If you maintain a terminal, a multiplexer, or anything that opens ports, I'd love to hear where this breaks. The mail icon in the footer gets to me.
-
-Your dev server knows it's on 3002. I'd like it to be able to say so.
+If you maintain a terminal, a multiplexer, or anything that opens ports, I'd love to hear where this breaks. Feel free to email me using the link at the bottom of the page!
