@@ -1,7 +1,7 @@
 import matter from "gray-matter";
 
 const postFiles = import.meta.glob("/content/blog/*.mdx", {
-  query: "?raw",
+  query: "?post",
   import: "default",
   eager: true,
 }) as Record<string, string>;
