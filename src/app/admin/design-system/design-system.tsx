@@ -211,7 +211,9 @@ export function DesignSystem() {
             <ul className="grid grid-cols-3 gap-2 text-accent">
               {["dither-25", "dither-50", "dither-75"].map((name) => (
                 <li key={name} className="grid gap-2">
-                  <span className={`block h-16 ${name}`} />
+                  <span className="block bloom">
+                    <span className={`block h-16 ${name}`} />
+                  </span>
                   <span className="pixel-11 text-muted-foreground">{name}</span>
                 </li>
               ))}

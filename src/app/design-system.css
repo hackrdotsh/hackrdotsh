@@ -1,5 +1,6 @@
 /* The pixel system. Dither is the material: tone comes from pattern density,
-   never from blur or gradients. Corners are square. Colour and pattern change
+   never from gradients. Anything lit, in the accent or danger, blooms: a soft
+   glow in its own colour, as the LED graphs do. Corners are square. Colour and pattern change
    at once; a raised button's lift and press and a list's highlight bar are
    the motion these components own. Page entrances and hover effects live in
    globals.css and the site's components. */
@@ -55,6 +56,18 @@
   mask: var(--dither-75);
 }
 
+/* A lit shape blooms in --glow (the current colour by default). A drop
+   shadow follows the painted shape, so dither and extrusions glow pixel by
+   pixel. Put it on a wrapper of masked elements: a mask also cuts the glow. */
+@utility bloom {
+  filter: drop-shadow(
+      0 0 3px color-mix(in oklab, var(--glow, currentColor) 75%, transparent)
+    )
+    drop-shadow(
+      0 0 12px color-mix(in oklab, var(--glow, currentColor) 45%, transparent)
+    );
+}
+
 @property --depth {
   syntax: "<length>";
   inherits: true;
@@ -94,6 +107,18 @@
       var(--frame-pattern) intersect,
       var(--solid) content-box exclude,
       var(--solid);
+    pointer-events: none;
+  }
+
+  /* The frame's glow. The frame itself is masked, which would cut a glow
+     drawn on it, so this sits around it unmasked. */
+  .dither-frame::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    box-shadow:
+      0 0 6px color-mix(in oklab, var(--frame) 50%, transparent),
+      0 0 18px color-mix(in oklab, var(--frame) 25%, transparent);
     pointer-events: none;
   }
 
@@ -163,9 +188,26 @@
       --depth var(--press-duration) var(--press-ease);
   }
 
+  /* Primary and danger are lit: they bloom instead of casting a shadow, and
+     glow brighter when lifted. */
+  .btn-primary,
+  .btn-danger {
+    --bloom-near: 3px;
+    --bloom-far: 12px;
+    --bloom-strength: 45%;
+    filter: drop-shadow(
+        0 0 var(--bloom-near) color-mix(in oklab, var(--glow) 75%, transparent)
+      )
+      drop-shadow(
+        0 0 var(--bloom-far)
+          color-mix(in oklab, var(--glow) var(--bloom-strength), transparent)
+      );
+  }
+
   .btn-primary {
     --face: var(--accent);
     --extrusion: var(--accent);
+    --glow: var(--accent);
     color: var(--accent-foreground);
   }
 
@@ -177,9 +219,11 @@
 
   .btn-danger {
     --face: var(--danger-surface-strong);
-    --extrusion: color-mix(in oklab, var(--danger) 75%, transparent);
+    --extrusion: var(--danger);
+    --glow: var(--danger);
     color: var(--danger);
     font-weight: 500;
+    text-shadow: 0 0 8px color-mix(in oklab, var(--danger) 60%, transparent);
   }
 
   /* The extrusion: the button's own box, moved down and right, clipped to
@@ -203,23 +247,37 @@
   }
 
   :is(.btn-primary, .btn-secondary, .btn-danger):hover:not(
-    :disabled,
-    [aria-disabled="true"]
-  ) {
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     --depth: 6px;
     translate: -2px -2px;
   }
 
+  :is(.btn-primary, .btn-danger):hover:not(:disabled, [aria-disabled="true"]) {
+    --bloom-near: 4px;
+    --bloom-far: 18px;
+    --bloom-strength: 60%;
+  }
+
   :is(.btn-primary, .btn-secondary, .btn-danger):is(
-    :active,
-    [data-pressed]
-  ):not(:disabled, [aria-disabled="true"]),
+      :active,
+      [data-pressed]
+    ):not(:disabled, [aria-disabled="true"]),
   :is(.btn-primary, .btn-secondary, .btn-danger):is(
-    :disabled,
-    [aria-disabled="true"]
-  ) {
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     --depth: 0px;
     translate: 4px 4px;
+  }
+
+  /* Pressed flat, a raised button casts no shadow; a lit one keeps glowing. */
+  .btn-secondary:is(:active, [data-pressed]),
+  :is(.btn-primary, .btn-secondary, .btn-danger):is(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     filter: none;
   }
 
@@ -245,9 +303,9 @@
   }
 
   .btn-ghost:is(:active, [data-pressed]):not(
-    :disabled,
-    [aria-disabled="true"]
-  ) {
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     background: var(--surface-3);
   }
 
@@ -352,12 +410,24 @@
     background: var(--surface-3);
   }
 
+  /* A focused or invalid field's outline is lit, so it blooms. */
+  .field:focus-visible,
+  .field[aria-invalid="true"],
+  .select-trigger:focus-visible,
+  .select-trigger[aria-invalid="true"] {
+    box-shadow:
+      0 0 6px color-mix(in oklab, var(--glow) 60%, transparent),
+      0 0 18px color-mix(in oklab, var(--glow) 25%, transparent);
+  }
+
   .field:focus-visible {
+    --glow: var(--accent);
     background: var(--surface-2);
     outline: 2px solid var(--accent);
   }
 
   .field[aria-invalid="true"] {
+    --glow: var(--danger);
     outline: 2px solid var(--danger);
   }
 
@@ -395,10 +465,12 @@
   }
 
   .select-trigger:focus-visible {
+    --glow: var(--accent);
     outline: 2px solid var(--accent);
   }
 
   .select-trigger[aria-invalid="true"] {
+    --glow: var(--danger);
     outline: 2px solid var(--danger);
   }
 
@@ -492,6 +564,9 @@
     width: 8px;
     height: 8px;
     background: var(--accent);
+    box-shadow:
+      0 0 4px var(--accent),
+      0 0 12px color-mix(in oklab, var(--accent) 45%, transparent);
   }
 
   .select-item[data-disabled] {
@@ -516,14 +591,24 @@
     white-space: nowrap;
   }
 
+  .tag-accent,
+  .tag-danger {
+    box-shadow:
+      0 0 5px color-mix(in oklab, var(--glow) 60%, transparent),
+      0 0 14px color-mix(in oklab, var(--glow) 30%, transparent);
+  }
+
   .tag-accent {
+    --glow: var(--accent);
     background: var(--accent);
     color: var(--accent-foreground);
   }
 
   .tag-danger {
+    --glow: var(--danger);
     background: var(--danger-surface-strong);
     color: var(--danger);
+    text-shadow: 0 0 6px color-mix(in oklab, var(--danger) 60%, transparent);
   }
 
   /* A lit pixel that blinks in whole frames. */
@@ -532,6 +617,7 @@
     width: 4px;
     height: 4px;
     background: currentColor;
+    box-shadow: 0 0 4px currentColor;
     animation: pixel-blink 1.6s steps(1, end) infinite;
   }
 

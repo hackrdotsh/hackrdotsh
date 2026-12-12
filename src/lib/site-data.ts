@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 export const projects: { title: string; href?: string; description: string }[] =
   [
     {
@@ -43,3 +45,24 @@ export const contactLinks = [
   },
   { label: "email", href: "mailto:hello@hackr.sh", meta: "hello@hackr.sh" },
 ];
+
+/** Each project's own primary colours, one or two, from its site. Rows for a
+    project light up in these; anything not listed uses the site's accent. */
+export const projectColors: Partial<
+  Record<string, readonly [string] | readonly [string, string]>
+> = {
+  "co.codes": ["#8758ff"],
+  "thenix.guide": ["#4f46e5"],
+  "rocky.systems": ["#f5f2ea"],
+  "itsasecret.dev": ["#f5581e"],
+  "stoa.gg": ["#a3a85c", "#e8d5b3"],
+  "peep.codes": ["#ffc72e", "#e37a33"],
+  gojo: ["#ff75b7", "#c792ea"],
+  "farabi.study": ["#2dd4bf"],
+};
+
+/** A project row's colour, as a custom property for its hover styles. */
+export function projectStyle(title: string) {
+  const color = projectColors[title]?.[0];
+  return color ? ({ "--project": color } as CSSProperties) : undefined;
+}

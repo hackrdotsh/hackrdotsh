@@ -31,6 +31,18 @@ interface Point {
 
 const GAP = 8;
 const LEVEL_OPACITY = [0.06, 0.25, 0.45, 0.7, 1];
+/** Busier days burn hotter, towards white, as lit LED pixels do. */
+const LEVEL_FILL = [
+  "var(--foreground)",
+  "var(--accent)",
+  "var(--accent)",
+  "color-mix(in oklab, var(--accent) 85%, white)",
+  "color-mix(in oklab, var(--accent) 65%, white)",
+];
+/** Lit squares glow in the accent, like the LED graphs. */
+const BLOOM =
+  "drop-shadow(0 0 4px color-mix(in oklab, var(--accent) 70%, transparent)) " +
+  "drop-shadow(0 0 14px color-mix(in oklab, var(--accent) 40%, transparent))";
 
 /** Outer radius, in cells: with a mouse, squares are hidden beyond it and
     fade into their resting look inside it. */
@@ -40,10 +52,11 @@ const REVEAL_RADIUS_CELLS = 6;
 /** The radius is split into this many rings, each a step more blurred. */
 const BLUR_BANDS = 5;
 
-/** Blur for a ring: none at the centre, MAX_BLUR at the outermost ring. */
+/** Blur for a ring: none at the centre, MAX_BLUR at the outermost ring.
+    Every ring blooms. */
 function bandBlur(index: number) {
   const blur = (index / (BLUR_BANDS - 1)) * MAX_BLUR;
-  return blur === 0 ? "none" : `blur(${blur}px)`;
+  return blur === 0 ? BLOOM : `blur(${blur}px) ${BLOOM}`;
 }
 
 /** The cross-fade between the resting graph and the hovered one. */
@@ -112,7 +125,7 @@ const Squares = memo(function Squares({
   cell: number;
 }) {
   return cells.map((c) => {
-    const active = c.day !== null && c.day.level > 0;
+    const level = c.day?.level ?? 0;
     return (
       <rect
         key={c.day ? c.day.date : `pad-${c.x}-${c.y}`}
@@ -120,9 +133,8 @@ const Squares = memo(function Squares({
         y={c.y}
         width={cell}
         height={cell}
-        fill="currentColor"
-        opacity={LEVEL_OPACITY[c.day?.level ?? 0]}
-        className={active ? "text-accent" : "text-foreground"}
+        opacity={LEVEL_OPACITY[level]}
+        style={{ fill: LEVEL_FILL[level] }}
       />
     );
   });
@@ -282,7 +294,7 @@ export function CommitGraph() {
             height={gridH}
             viewBox={`0 0 ${gridW} ${gridH}`}
             aria-hidden="true"
-            className="block text-accent"
+            className="block"
             style={{ transform: `translate(${offsetX}px, ${offsetY}px)` }}
             onMouseMove={(event) => {
               const bounds = event.currentTarget.getBoundingClientRect();
@@ -303,7 +315,7 @@ export function CommitGraph() {
               className={FADE_CLASS}
               style={{
                 opacity: hasMouse && hovering ? 0 : RESTING_OPACITY,
-                filter: `blur(${MAX_BLUR}px)`,
+                filter: `blur(${MAX_BLUR}px) ${BLOOM}`,
               }}
             >
               <Squares cells={cells} cell={cell} />
@@ -314,7 +326,7 @@ export function CommitGraph() {
               className={`pointer-events-none ${FADE_CLASS}`}
               style={{
                 opacity: hovering ? RESTING_OPACITY : 0,
-                filter: `blur(${MAX_BLUR}px)`,
+                filter: `blur(${MAX_BLUR}px) ${BLOOM}`,
               }}
             >
               {shown.map(({ cell: c, opacity }) => (
@@ -324,11 +336,8 @@ export function CommitGraph() {
                   y={c.y}
                   width={cell}
                   height={cell}
-                  fill="currentColor"
                   opacity={opacity}
-                  className={
-                    c.day && c.day.level > 0 ? "text-accent" : "text-foreground"
-                  }
+                  style={{ fill: LEVEL_FILL[c.day?.level ?? 0] }}
                 />
               ))}
             </g>
@@ -346,11 +355,8 @@ export function CommitGraph() {
                       y={y}
                       width={cell}
                       height={cell}
-                      fill="currentColor"
-                      className={
-                        day.level > 0 ? "text-accent" : "text-foreground"
-                      }
                       opacity={strength * LEVEL_OPACITY[day.level]}
+                      style={{ fill: LEVEL_FILL[day.level] }}
                     />
                     <text
                       className="font-mono font-bold tabular-nums"
