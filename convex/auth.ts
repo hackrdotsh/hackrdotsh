@@ -8,6 +8,7 @@ import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import authConfig from "./auth.config";
 import authSchema from "./betterAuth/schema";
+import { ownerPasskeyHooks } from "./passkeyHooks";
 
 export const ADMIN_EMAIL = "hackr@hackr.sh";
 const ADMIN_NAME = "Mohammad Al-Ahdal";
@@ -24,6 +25,7 @@ export const createAuthOptions = (ctx: GenericCtx<DataModel>) =>
     appName: "hackr",
     baseURL: process.env.SITE_URL,
     database: authComponent.adapter(ctx),
+    hooks: ownerPasskeyHooks(ADMIN_EMAIL, process.env.SITE_URL),
     // Guests sign in with GitHub only (guestbook). Passkey auth above remains
     // the owner-only path. Env vars live on the Convex deployment.
     socialProviders: {
