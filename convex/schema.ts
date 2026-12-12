@@ -38,6 +38,9 @@ export default defineSchema({
   vouches: defineTable({
     name: v.string(),
     url: v.string(),
+    // Sensed from the vouched site; absent until sensed or when nothing
+    // colourful stood out.
+    colors: v.optional(v.array(v.string())),
     createdAt: v.number(),
   }),
   guestbook: defineTable({

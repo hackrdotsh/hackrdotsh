@@ -3,6 +3,7 @@
 import { useQuery } from "convex/react";
 import { ArrowUpRight } from "lucide-react";
 import { DitherHover } from "~/components/dither-hover";
+import { rowColorStyle } from "~/lib/row-color";
 import { api } from "../../../convex/_generated/api";
 
 function safeHostname(url: string): string | null {
@@ -66,20 +67,21 @@ export function VouchesGrid() {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group relative block bg-background px-6 py-6 transition-colors duration-300 hover:bg-foreground/[0.03]"
+              className="group relative block overflow-hidden bg-background px-6 py-6 transition-colors duration-300 hover:bg-foreground/[0.03]"
+              style={rowColorStyle(vouch.colors)}
             >
-              <DitherHover />
+              <DitherHover colors={vouch.colors} />
               <div className="relative flex items-center gap-4">
                 <FaviconImg url={vouch.url} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-sans text-sm font-medium text-foreground transition-colors group-hover:text-accent">
+                  <p className="truncate font-sans text-sm font-medium text-foreground transition-colors group-hover:text-[var(--row-color,var(--accent))]">
                     {vouch.name}
                   </p>
                   <p className="truncate font-mono text-xs text-muted-foreground">
                     {safeHostname(vouch.url) ?? vouch.url}
                   </p>
                 </div>
-                <ArrowUpRight className="size-4 shrink-0 text-muted-foreground/40 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" />
+                <ArrowUpRight className="size-4 shrink-0 text-muted-foreground/40 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--row-color,var(--accent))]" />
               </div>
             </a>
           );

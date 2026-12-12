@@ -154,6 +154,15 @@ export default function AdminVouchesPage() {
                   </li>
                 ) : (
                   <li key={vouch._id} className="row flex items-center gap-4">
+                    <div className="flex w-7 shrink-0 gap-1.5">
+                      {vouch.colors?.map((color) => (
+                        <span
+                          key={color}
+                          className="legend-swatch"
+                          style={{ "--block": color } as React.CSSProperties}
+                        />
+                      ))}
+                    </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium text-foreground">
                         {vouch.name}

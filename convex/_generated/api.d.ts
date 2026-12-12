@@ -17,6 +17,7 @@ import type * as mcp from "../mcp.js";
 import type * as portfolio from "../portfolio.js";
 import type * as projects from "../projects.js";
 import type * as resumes from "../resumes.js";
+import type * as siteColors from "../siteColors.js";
 import type * as urls from "../urls.js";
 import type * as vouches from "../vouches.js";
 
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   portfolio: typeof portfolio;
   projects: typeof projects;
   resumes: typeof resumes;
+  siteColors: typeof siteColors;
   urls: typeof urls;
   vouches: typeof vouches;
 }>;

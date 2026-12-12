@@ -1,12 +1,14 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import {
+  action,
   internalMutation,
   type MutationCtx,
   mutation,
   query,
 } from "./_generated/server";
 import { requireOwner } from "./auth";
+import { senseSiteColors } from "./siteColors";
 import { assertHttpUrl } from "./urls";
 
 const MAX_PROJECTS = 100;
@@ -133,6 +135,21 @@ export const move = mutation({
 
     await ctx.db.patch("projects", id, { order: neighbour.order });
     await ctx.db.patch("projects", neighbour._id, { order: project.order });
+  },
+});
+
+/** The one or two primary colours of the site at `url`, for the project
+    form to fill in. Empty when nothing colourful stands out. */
+export const senseColors = action({
+  args: { url: v.string() },
+  handler: async (ctx, { url }): Promise<string[]> => {
+    await requireOwner(ctx);
+    assertHttpUrl(url);
+    try {
+      return await senseSiteColors(url);
+    } catch {
+      throw new ConvexError("Couldn't reach that site.");
+    }
   },
 });
 

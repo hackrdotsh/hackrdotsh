@@ -50,6 +50,9 @@ convex/
   projects.ts      # Projects for the home page, showcase and footer, edited at
                    # /admin/projects. `npx convex run projects:seed` fills an
                    # empty table with the original list
+  siteColors.ts    # Senses a website's primary colours from its CSS, for
+                   # project and vouch rows. Vouches sense on save;
+                   # `npx convex run vouches:senseAllColors` backfills them
   betterAuth/      # Locally-installed Better Auth component (schema, adapter)
 worker/
   index.ts         # Cloudflare Worker entry for vinext; also injects baseline

@@ -1,13 +1,15 @@
 "use client";
 
+import { useAction } from "convex/react";
 import { ConvexError } from "convex/values";
-import { Plus, X } from "lucide-react";
+import { Pipette, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Field } from "~/components/admin/ui";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Switch } from "~/components/ui/switch";
 import { Textarea } from "~/components/ui/textarea";
+import { api } from "../../../../convex/_generated/api";
 
 export interface ProjectFields {
   title: string;
@@ -27,6 +29,9 @@ const EMPTY: ProjectFields = {
 
 const isHex = (color: string) => /^#[0-9a-f]{6}$/i.test(color.trim());
 
+const errorMessage = (caught: unknown, fallback: string) =>
+  caught instanceof ConvexError ? String(caught.data) : fallback;
+
 /** Adds or edits a project. `onSubmit` saves it; a failure is shown under the
     form and leaves the fields as they were. */
 export function ProjectForm({
@@ -43,6 +48,8 @@ export function ProjectForm({
   const [fields, setFields] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [sensing, setSensing] = useState(false);
+  const senseColors = useAction(api.projects.senseColors);
 
   const set = (patch: Partial<ProjectFields>) =>
     setFields((current) => ({ ...current, ...patch }));
@@ -61,13 +68,25 @@ export function ProjectForm({
       await onSubmit(fields);
       if (!onCancel) setFields(EMPTY);
     } catch (caught) {
-      setError(
-        caught instanceof ConvexError
-          ? String(caught.data)
-          : "Couldn't save the project. Try again.",
-      );
+      setError(errorMessage(caught, "Couldn't save the project. Try again."));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const sense = async () => {
+    const href = fields.href?.trim();
+    if (!href) return;
+    setSensing(true);
+    setError(null);
+    try {
+      const colors = await senseColors({ url: href });
+      if (colors.length > 0) set({ colors });
+      else setError("Nothing colourful stood out on that site.");
+    } catch (caught) {
+      setError(errorMessage(caught, "Couldn't sense colours. Try again."));
+    } finally {
+      setSensing(false);
     }
   };
 
@@ -128,8 +147,19 @@ export function ProjectForm({
             )}
           </div>
         ))}
-        {fields.colors.length < 2 && (
-          <div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={!fields.href?.trim()}
+            loading={sensing}
+            onClick={sense}
+          >
+            <Pipette />
+            Sense from link
+          </Button>
+          {fields.colors.length < 2 && (
             <Button
               type="button"
               variant="ghost"
@@ -141,8 +171,8 @@ export function ProjectForm({
               <Plus />
               Add a second colour
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </fieldset>
 
       {/* biome-ignore lint/a11y/noLabelWithoutControl: the switch renders the control */}
