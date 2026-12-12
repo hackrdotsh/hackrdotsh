@@ -6,12 +6,9 @@ import { CommitGraph } from "~/components/commit-graph";
 import { DitherHover } from "~/components/dither-hover";
 import { ScrambleText } from "~/components/scramble-text";
 import { onPageReady } from "~/lib/page-ready";
-import {
-  contactLinks,
-  projectColors,
-  projectStyle,
-  projects,
-} from "~/lib/site-data";
+import type { Project } from "~/lib/projects";
+import { rowColorStyle } from "~/lib/row-color";
+import { contactLinks } from "~/lib/site-data";
 import { cn } from "~/lib/util";
 
 const aboutParagraphs = [
@@ -32,7 +29,7 @@ function SectionHeading({ index, title }: { index: string; title: string }) {
   );
 }
 
-const NoscriptContent = () => (
+const NoscriptContent = ({ projects }: { projects: Project[] }) => (
   <noscript>
     <article className="mx-auto max-w-2xl px-4 py-16 text-sm leading-relaxed text-gray-300 sm:px-8 sm:text-base">
       <h1>Hey, I'm hackr.</h1>
@@ -45,7 +42,7 @@ const NoscriptContent = () => (
       ))}
       <h2>What I'm working on.</h2>
       {projects.map((p) => (
-        <p key={p.title}>
+        <p key={p._id}>
           <a
             href={p.href}
             target={p.href ? "_blank" : undefined}
@@ -68,7 +65,7 @@ const NoscriptContent = () => (
   </noscript>
 );
 
-export function Home() {
+export function Home({ projects }: { projects: Project[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hasScrolled, setHasScrolled] = useState(false);
 
@@ -104,7 +101,7 @@ export function Home() {
 
   return (
     <div ref={containerRef}>
-      <NoscriptContent />
+      <NoscriptContent projects={projects} />
       <main id="main-content" tabIndex={-1}>
         {/* hero */}
         <section className="relative flex min-h-svh flex-col justify-center px-5 sm:px-8">
@@ -177,22 +174,22 @@ export function Home() {
             <div className="mt-10 sm:mt-14">
               {projects.map((p, i) => (
                 <a
-                  key={p.title}
+                  key={p._id}
                   href={p.href}
                   target={p.href ? "_blank" : undefined}
                   rel={p.href ? "noopener noreferrer" : undefined}
                   className="row-hover group relative block border-t hairline py-8 sm:py-10"
-                  style={projectStyle(p.title)}
+                  style={rowColorStyle(p.colors)}
                 >
-                  <DitherHover colors={projectColors[p.title]} />
+                  <DitherHover colors={p.colors} />
                   <div className="relative flex items-baseline gap-5 sm:gap-8">
                     <span className="font-mono text-xs text-muted-foreground/60">
                       {String(i + 1).padStart(2, "0")}
                     </span>
                     <div>
-                      <h3 className="glitch-hover font-sans text-2xl font-semibold tracking-tight text-foreground transition-colors group-hover:text-[var(--project,var(--accent))] sm:text-4xl">
+                      <h3 className="glitch-hover font-sans text-2xl font-semibold tracking-tight text-foreground transition-colors group-hover:text-[var(--row-color,var(--accent))] sm:text-4xl">
                         {p.title}
-                        <ArrowUpRight className="mb-0.5 ml-2.5 inline-block size-5 text-muted-foreground/50 transition-all duration-300 group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-[var(--project,var(--accent))] sm:ml-3.5 sm:size-7" />
+                        <ArrowUpRight className="mb-0.5 ml-2.5 inline-block size-5 text-muted-foreground/50 transition-all duration-300 group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-[var(--row-color,var(--accent))] sm:ml-3.5 sm:size-7" />
                       </h3>
                       <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
                         {p.description}

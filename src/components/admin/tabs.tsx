@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "~/lib/utils";
 
 const adminLinks = [
+  { href: "/admin/projects", label: "Projects" },
   { href: "/admin/resumes", label: "Resumes" },
   { href: "/admin/cover-letters", label: "Cover letters" },
   { href: "/admin/job-postings", label: "Job postings" },

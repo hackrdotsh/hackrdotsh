@@ -1,8 +1,10 @@
 import { ArrowUpRight } from "lucide-react";
 import { PixelMountains } from "~/components/pixel-mountains";
-import { contactLinks, projects } from "~/lib/site-data";
+import { listProjects } from "~/lib/projects";
+import { contactLinks } from "~/lib/site-data";
 
-export function Footer() {
+export async function Footer() {
+  const projects = await listProjects(true);
   return (
     <footer className="relative z-10 border-t hairline">
       <div className="mx-auto grid max-w-5xl gap-12 px-5 py-16 sm:grid-cols-[1.4fr_1fr_1fr] sm:px-8 sm:py-20">
@@ -17,7 +19,7 @@ export function Footer() {
           </p>
           <ul className="mt-5 space-y-3">
             {projects.map((p) => (
-              <li key={p.title}>
+              <li key={p._id}>
                 {p.href ? (
                   <a
                     href={p.href}

@@ -23,6 +23,18 @@ export default defineSchema({
     createdAt: v.number(),
     postingPostedAt: v.optional(v.number()),
   }),
+  projects: defineTable({
+    title: v.string(),
+    description: v.string(),
+    href: v.optional(v.string()),
+    // One or two hex colours from the project's own site.
+    colors: v.array(v.string()),
+    // Featured projects are also listed on the home page.
+    featured: v.boolean(),
+    order: v.number(),
+  })
+    .index("by_order", ["order"])
+    .index("by_featured_and_order", ["featured", "order"]),
   vouches: defineTable({
     name: v.string(),
     url: v.string(),

@@ -1,19 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-
-// Only http(s) URLs may be stored - rendered as hrefs, so other schemes
-// (javascript:, data:, ...) would be an XSS vector.
-function assertHttpUrl(url: string) {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    throw new Error("Invalid URL");
-  }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    throw new Error("Only http(s) URLs are allowed");
-  }
-}
+import { assertHttpUrl } from "./urls";
 
 export const list = query({
   args: {},

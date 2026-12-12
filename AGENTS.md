@@ -32,7 +32,7 @@ The Nix flake (`flake.nix`) provides `pnpm`, `nodejs_24`, and `biome` in the dev
 - Server config: `convex/auth.ts` (`createAuthOptions`), client: `src/lib/auth-client.ts`, server helpers: `src/lib/auth-server.ts` (`isAuthenticated`, `getToken`, `fetchAuthQuery`, ...)
 - Owner sign-in is passkey-only (`/sign-in`). Guests sign in with GitHub (social provider in `createAuthOptions`) — used by the `/guestbook`. A session is therefore always either the owner (passkey) or a GitHub guest; ownership is decided by email (`isOwnerEmail`) because it holds across both sign-in methods
 - First-passkey bootstrap is pre-auth but self-locks: it requires `PASSKEY_SETUP_TOKEN` (Convex env var) and only works while zero passkeys exist
-- Admin gating: `src/proxy.ts` (Next 16 proxy convention, optimistic cookie check) + per-layout email allowlist in `src/app/admin/*/layout.tsx`. The allowlist email is centralized as `ADMIN_EMAIL` in `src/lib/admin.ts` (re-exported from `src/lib/auth-server.ts`); privileged API routes must use the `isAdmin()` helper from `src/lib/auth-server.ts` (not just `isAuthenticated()`)
+- Admin gating: `src/proxy.ts` (Next 16 proxy convention, optimistic cookie check) + per-layout email allowlist in `src/app/admin/*/layout.tsx`. The allowlist email is centralized as `ADMIN_EMAIL` in `src/lib/admin.ts` (re-exported from `src/lib/auth-server.ts`); privileged API routes must use the `isAdmin()` helper from `src/lib/auth-server.ts` (not just `isAuthenticated()`). Convex mutations that change site content call `requireOwner(ctx)` from `convex/auth.ts`, since a GitHub guest also has a session
 - Env vars on the Convex deployment (set via `npx convex env set`): `BETTER_AUTH_SECRET`, `SITE_URL`, `PASSKEY_SETUP_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`. GitHub OAuth app callback URL is `<SITE_URL>/api/auth/callback/github` (i.e. `https://hackr.sh/...` prod, `http://localhost:3002/...` dev) — better-auth builds it from `SITE_URL`; the app's `/api/auth/[...all]` route proxies the callback to Convex. Dev and prod each need their own OAuth app + env values
 - Rotating `BETTER_AUTH_SECRET` invalidates the JWT plugin's JWKS (private keys in the component's `jwks` table are encrypted with the secret) — afterwards, delete all rows in the betterAuth component's `jwks` table on the deployment (`npx convex dashboard [--prod]` → Data → jwks), or every Convex token mint 500s and `ctx.auth.getUserIdentity()` returns null (symptom: mutations throw "Not authenticated" despite a valid session)
 - Keep `better-auth` and `@better-auth/passkey` on the same release, currently `1.6.33`. `@convex-dev/better-auth@0.12.6` requires Better Auth `<1.7.0`. Its provider types need the type-only patch in `patches/`; do not replace this with a cast. `@better-fetch/fetch@1.3.1` and `@better-auth/utils@0.4.2` satisfy the auth packages' exact peers. See `SECURITY.md` for remaining upstream advisories and upgrade constraints.
@@ -47,6 +47,9 @@ src/
   lib/             # Utilities (cn helper, auth-client/auth-server, admin)
 convex/
   guestbook.ts     # Guestbook list/sign/remove (owner can delete any entry)
+  projects.ts      # Projects for the home page, showcase and footer, edited at
+                   # /admin/projects. `npx convex run projects:seed` fills an
+                   # empty table with the original list
   betterAuth/      # Locally-installed Better Auth component (schema, adapter)
 worker/
   index.ts         # Cloudflare Worker entry for vinext; also injects baseline

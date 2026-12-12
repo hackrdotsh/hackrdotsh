@@ -2,7 +2,7 @@ import { passkey } from "@better-auth/passkey";
 import { createClient, type GenericCtx } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { type BetterAuthOptions, betterAuth } from "better-auth/minimal";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
@@ -85,6 +85,19 @@ export const createAuthOptions = (ctx: GenericCtx<DataModel>) =>
 
 export const createAuth = (ctx: GenericCtx<DataModel>) =>
   betterAuth(createAuthOptions(ctx));
+
+/** Throws unless the caller is the site owner. Signed-in GitHub guests are
+    not the owner, so mutations that change site content must use this
+    rather than only checking for a session. */
+export async function requireOwner(ctx: GenericCtx<DataModel>) {
+  if (!(await ctx.auth.getUserIdentity())) {
+    throw new ConvexError("Not authenticated");
+  }
+  const user = await authComponent.getAuthUser(ctx);
+  if (user?.email !== ADMIN_EMAIL) {
+    throw new ConvexError("Not authorized");
+  }
+}
 
 export const getCurrentUser = query({
   args: {},

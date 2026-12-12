@@ -23,7 +23,7 @@ const navLinks = [
   { href: "/guestbook", label: "guestbook" },
 ];
 
-const adminLink = { href: "/admin/resumes", label: "admin" };
+const adminLink = { href: "/admin/projects", label: "admin" };
 
 /** True when a key press is going into a field, an editor or a dialog. */
 function isTyping(target: EventTarget | null) {

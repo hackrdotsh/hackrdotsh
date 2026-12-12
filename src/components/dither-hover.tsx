@@ -37,13 +37,9 @@ const BAYER = [
  * dithers into the second towards the field's edge. Lit pixels bloom in their
  * own colour.
  */
-export function DitherHover({
-  colors = ["var(--accent)"],
-}: {
-  colors?: readonly [string] | readonly [string, string];
-}) {
+export function DitherHover({ colors = [] }: { colors?: readonly string[] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [first, second = first] = colors;
+  const [first = "var(--accent)", second = first] = colors;
 
   useEffect(() => {
     const canvas = canvasRef.current;

@@ -15,7 +15,9 @@ import type * as http from "../http.js";
 import type * as jobPostings from "../jobPostings.js";
 import type * as mcp from "../mcp.js";
 import type * as portfolio from "../portfolio.js";
+import type * as projects from "../projects.js";
 import type * as resumes from "../resumes.js";
+import type * as urls from "../urls.js";
 import type * as vouches from "../vouches.js";
 
 import type {
@@ -32,7 +34,9 @@ declare const fullApi: ApiFromModules<{
   jobPostings: typeof jobPostings;
   mcp: typeof mcp;
   portfolio: typeof portfolio;
+  projects: typeof projects;
   resumes: typeof resumes;
+  urls: typeof urls;
   vouches: typeof vouches;
 }>;
 
