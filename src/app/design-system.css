@@ -203,21 +203,21 @@
   }
 
   :is(.btn-primary, .btn-secondary, .btn-danger):hover:not(
-      :disabled,
-      [aria-disabled="true"]
-    ) {
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     --depth: 6px;
     translate: -2px -2px;
   }
 
   :is(.btn-primary, .btn-secondary, .btn-danger):is(
-      :active,
-      [data-pressed]
-    ):not(:disabled, [aria-disabled="true"]),
+    :active,
+    [data-pressed]
+  ):not(:disabled, [aria-disabled="true"]),
   :is(.btn-primary, .btn-secondary, .btn-danger):is(
-      :disabled,
-      [aria-disabled="true"]
-    ) {
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     --depth: 0px;
     translate: 4px 4px;
     filter: none;
@@ -245,9 +245,9 @@
   }
 
   .btn-ghost:is(:active, [data-pressed]):not(
-      :disabled,
-      [aria-disabled="true"]
-    ) {
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     background: var(--surface-3);
   }
 
@@ -604,6 +604,51 @@
   .row-control {
     position: relative;
     z-index: 1;
+  }
+
+  /* ---------- graph legend ---------- */
+
+  /* A legend swatch: one lit pixel of the graph above it, glowing. */
+  .legend-swatch {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    background: color-mix(in oklab, var(--block) 85%, white);
+    box-shadow:
+      0 0 6px 1px color-mix(in oklab, var(--block) 70%, transparent),
+      0 0 14px 2px color-mix(in oklab, var(--block) 30%, transparent);
+    transition:
+      background-color 200ms ease-out,
+      box-shadow 200ms ease-out,
+      scale 200ms ease-out;
+  }
+
+  /* A legend row lights with its segment: the row steps up a surface and its
+     pixel burns white, as the segment does. */
+  .legend-row {
+    transition:
+      background-color 160ms ease-out,
+      color 160ms ease-out;
+  }
+
+  .legend-row[data-lit] {
+    background: var(--surface-2);
+    color: var(--foreground);
+  }
+
+  .legend-row[data-lit] .legend-swatch {
+    background: color-mix(in oklab, var(--block) 25%, white);
+    box-shadow:
+      0 0 8px 2px color-mix(in oklab, var(--block) 90%, transparent),
+      0 0 22px 6px color-mix(in oklab, var(--block) 45%, transparent);
+    scale: 1.2;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .legend-swatch,
+    .legend-row {
+      transition: none;
+    }
   }
 
   /* ---------- panel ---------- */

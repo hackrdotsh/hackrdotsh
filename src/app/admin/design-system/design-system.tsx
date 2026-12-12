@@ -21,6 +21,13 @@ import {
 import { Switch } from "~/components/ui/switch";
 import { Tag } from "~/components/ui/tag";
 import { Textarea } from "~/components/ui/textarea";
+import {
+  AreaSpecimen,
+  BalanceSpecimen,
+  BarSpecimen,
+  ColumnsSpecimen,
+  ProgressSpecimen,
+} from "./graphs";
 
 const colors = [
   { name: "background", className: "bg-background" },
@@ -416,6 +423,24 @@ export function DesignSystem() {
               </span>
             </li>
           </ul>
+        </Band>
+
+        <Band title="Graph">
+          <Specimen label="Bar and legend">
+            <BarSpecimen />
+          </Specimen>
+          <Specimen label="Balance">
+            <BalanceSpecimen />
+          </Specimen>
+          <Specimen label="Columns">
+            <ColumnsSpecimen />
+          </Specimen>
+          <Specimen label="Progress">
+            <ProgressSpecimen />
+          </Specimen>
+          <Specimen label="Stacked area">
+            <AreaSpecimen />
+          </Specimen>
         </Band>
 
         <Band title="Dialog">
