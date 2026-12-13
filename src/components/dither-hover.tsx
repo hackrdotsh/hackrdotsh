@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { noise, type Rgb, rgba, toRgb, whiten } from "~/components/graph/led";
+import {
+  noise,
+  type Rgb,
+  rgba,
+  toRgb,
+  useBloom,
+  whiten,
+} from "~/components/graph/led";
 
 const CELL = 7;
 /** Room around the row for the bloom to spread into. */
@@ -35,20 +42,19 @@ const BAYER = [
  * A dither field that grows from the bottom-right corner of its parent while
  * the pointer is over it. With two colours, the first burns in the corner and
  * dithers into the second towards the field's edge. Lit pixels bloom in their
- * own colour.
+ * own colour, blurred by the browser rather than in the canvas.
  */
 export function DitherHover({ colors = [] }: { colors?: readonly string[] }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const bloom = useBloom();
   const [first = "var(--accent)", second = first] = colors;
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const parent = canvas?.parentElement;
-    if (!canvas || !parent) return;
-    const ctx = canvas.getContext("2d");
-    const lights = document.createElement("canvas");
-    const lit = lights.getContext("2d");
-    if (!ctx || !lit) return;
+    const box = boxRef.current;
+    const parent = box?.parentElement;
+    if (!box || !parent) return;
+    let lit = bloom.resize(1, 1);
+    if (!lit) return;
 
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -64,9 +70,12 @@ export function DitherHover({ colors = [] }: { colors?: readonly string[] }) {
     let outer: Rgb = inner;
 
     const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      lit.clearRect(0, 0, lights.width, lights.height);
-      if (progress <= 0.001) return;
+      if (!lit) return;
+      lit.clearRect(0, 0, lit.canvas.width, lit.canvas.height);
+      if (progress <= 0.001) {
+        bloom.spread();
+        return;
+      }
       // Cell edges in whole device pixels, so touching cells leave no seams.
       const edge = (i: number) => Math.round((PAD + i * CELL) * ratio);
       const maxDist = Math.hypot(cols, rows);
@@ -90,18 +99,7 @@ export function DitherHover({ colors = [] }: { colors?: readonly string[] }) {
         }
       }
 
-      // Bloom: the lit pixels blurred twice and added, then drawn sharp on top.
-      ctx.globalCompositeOperation = "lighter";
-      ctx.filter = `blur(${3 * ratio}px)`;
-      ctx.globalAlpha = 0.9;
-      ctx.drawImage(lights, 0, 0);
-      ctx.filter = `blur(${10 * ratio}px)`;
-      ctx.globalAlpha = 0.6;
-      ctx.drawImage(lights, 0, 0);
-      ctx.filter = "none";
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
-      ctx.drawImage(lights, 0, 0);
+      bloom.spread();
     };
 
     const measure = () => {
@@ -113,10 +111,9 @@ export function DitherHover({ colors = [] }: { colors?: readonly string[] }) {
       // left, which the dither never reaches.
       const width = cols * CELL + PAD * 2;
       const height = rows * CELL + PAD * 2;
-      canvas.width = lights.width = Math.ceil(width * ratio);
-      canvas.height = lights.height = Math.ceil(height * ratio);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+      lit = bloom.resize(Math.ceil(width * ratio), Math.ceil(height * ratio));
+      box.style.width = `${width}px`;
+      box.style.height = `${height}px`;
       inner = toRgb(first);
       outer = toRgb(second);
       draw();
@@ -171,13 +168,15 @@ export function DitherHover({ colors = [] }: { colors?: readonly string[] }) {
       parent.removeEventListener("pointerenter", enter);
       parent.removeEventListener("pointerleave", leave);
     };
-  }, [first, second]);
+  }, [first, second, bloom]);
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
+      ref={boxRef}
       className="pointer-events-none absolute"
       style={{ right: -PAD, bottom: -PAD }}
-    />
+    >
+      {bloom.layers}
+    </div>
   );
 }
