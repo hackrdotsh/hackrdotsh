@@ -1,8 +1,8 @@
 "use client";
 
+import { Button } from "@hackr/design/ui/button";
 import { useMutation } from "convex/react";
 import { Plus } from "lucide-react";
-import { Button } from "~/components/ui/button";
 import type { ResumeData } from "~/lib/resume";
 import { api } from "../../convex/_generated/api";
 

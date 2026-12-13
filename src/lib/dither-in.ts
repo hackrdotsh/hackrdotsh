@@ -1,12 +1,12 @@
 import gsap from "gsap";
 
-/** The edge tile in design-system.css is 4 cells wide and 24 cells tall. */
+/** The edge tile in @hackr/design's styles is 4 cells wide and 24 cells tall. */
 const EDGE_ROWS = 24;
 /** The front advances one tile width at a time, so pixels never slide. */
 const STEP_ROWS = 4;
 const PIXELS_PER_SECOND = 900;
 
-/** Marks an element as masked by the dither-in rules in design-system.css. */
+/** Marks an element as masked by the dither-in rules in @hackr/design's styles. */
 const STATE_ATTRIBUTE = "data-dithering";
 
 /** Size of one dither pixel, from --dither-in-cell. */

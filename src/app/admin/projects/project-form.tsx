@@ -1,14 +1,14 @@
 "use client";
 
+import { Button } from "@hackr/design/ui/button";
+import { Input } from "@hackr/design/ui/input";
+import { Switch } from "@hackr/design/ui/switch";
+import { Textarea } from "@hackr/design/ui/textarea";
 import { useAction } from "convex/react";
 import { ConvexError } from "convex/values";
 import { Pipette, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Field } from "~/components/admin/ui";
-import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
-import { Switch } from "~/components/ui/switch";
-import { Textarea } from "~/components/ui/textarea";
 import { api } from "../../../../convex/_generated/api";
 
 export interface ProjectFields {

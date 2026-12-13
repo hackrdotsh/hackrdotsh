@@ -1,8 +1,8 @@
 "use client";
 
+import { cn } from "@hackr/design/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "~/lib/utils";
 
 const adminLinks = [
   { href: "/admin/projects", label: "Projects" },

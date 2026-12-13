@@ -1,6 +1,6 @@
+import { DitherHover } from "@hackr/design/dither-hover";
 import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
-import { DitherHover } from "~/components/dither-hover";
 import { PageHeader } from "~/components/page-header";
 import { generatePageMetadata } from "~/lib/metadata";
 import { listProjects } from "~/lib/projects";

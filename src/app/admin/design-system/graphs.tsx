@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { paletteColor, warmColor } from "~/components/graph/led";
-import { type AreaSeries, PixelArea } from "~/components/graph/pixel-area";
+import { paletteColor, warmColor } from "@hackr/design/graph/led";
+import { type AreaSeries, PixelArea } from "@hackr/design/graph/pixel-area";
 import {
   Legend,
   PixelBalance,
@@ -10,7 +9,8 @@ import {
   PixelColumns,
   PixelProgress,
   type Segment,
-} from "~/components/graph/pixel-bar";
+} from "@hackr/design/graph/pixel-bar";
+import { useState } from "react";
 
 const count = (value: number) => value.toLocaleString("en-CA");
 

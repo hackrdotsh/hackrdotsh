@@ -1,8 +1,8 @@
 "use client";
 
+import { Tag } from "@hackr/design/ui/tag";
 import { Emphasis } from "~/components/emphasis";
 import { ScrambleText } from "~/components/scramble-text";
-import { Tag } from "~/components/ui/tag";
 import type { ResumeData } from "~/lib/resume";
 
 function SectionHeading({ index, title }: { index: string; title: string }) {

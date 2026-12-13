@@ -1,8 +1,8 @@
 "use client";
 
+import { Button } from "@hackr/design/ui/button";
 import { FileDown } from "lucide-react";
 import { useCallback } from "react";
-import { Button } from "~/components/ui/button";
 import { generateResumePDF } from "~/lib/generate-resume-pdf";
 import type { ResumeData } from "~/lib/resume";
 

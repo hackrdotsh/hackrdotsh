@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@hackr/design/ui/button";
+import { Input } from "@hackr/design/ui/input";
 import { useMutation, useQuery } from "convex/react";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
@@ -9,8 +11,6 @@ import {
   AdminShell,
   Field,
 } from "~/components/admin/ui";
-import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 

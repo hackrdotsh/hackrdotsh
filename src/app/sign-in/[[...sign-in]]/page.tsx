@@ -1,10 +1,10 @@
 "use client";
 
+import { Button } from "@hackr/design/ui/button";
+import { Input } from "@hackr/design/ui/input";
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
 import { authClient } from "~/lib/auth-client";
 import { api } from "../../../../convex/_generated/api";
 

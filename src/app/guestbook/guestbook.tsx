@@ -1,15 +1,15 @@
 "use client";
 
+import { Button } from "@hackr/design/ui/button";
+import { Tag } from "@hackr/design/ui/tag";
+import { Textarea } from "@hackr/design/ui/textarea";
+import { cn } from "@hackr/design/utils";
 import { GithubLogo, Trash } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "~/components/ui/button";
-import { Tag } from "~/components/ui/tag";
-import { Textarea } from "~/components/ui/textarea";
 import { isOwnerEmail } from "~/lib/admin";
 import { authClient } from "~/lib/auth-client";
-import { cn } from "~/lib/utils";
 import { api } from "../../../convex/_generated/api";
 
 // Mirrors MAX_MESSAGE_LENGTH in convex/guestbook.ts (server enforces it too).

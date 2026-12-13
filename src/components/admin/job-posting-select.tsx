@@ -6,7 +6,7 @@ import {
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "~/components/ui/select";
+} from "@hackr/design/ui/select";
 import type { Id } from "../../../convex/_generated/dataModel";
 
 // Base UI treats a null value as "nothing chosen", so "none" is a real item.

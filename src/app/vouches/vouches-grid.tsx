@@ -1,8 +1,8 @@
 "use client";
 
+import { DitherHover } from "@hackr/design/dither-hover";
 import { useQuery } from "convex/react";
 import { ArrowUpRight } from "lucide-react";
-import { DitherHover } from "~/components/dither-hover";
 import { rowColorStyle } from "~/lib/row-color";
 import { api } from "../../../convex/_generated/api";
 

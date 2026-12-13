@@ -87,4 +87,4 @@ reproducible, so an unchanged patch gives an identical file.
 
 The unused `shadcn` CLI dependency was removed to eliminate its vulnerable
 dependency tree. Its only app import supplied CSS state variants. The variants
-used by the existing Base UI switch now live in `src/app/base-ui.css`.
+used by the existing Base UI switch now come from `@hackr/design/styles.css`.

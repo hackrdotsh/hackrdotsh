@@ -1,8 +1,8 @@
+import { Button } from "@hackr/design/ui/button";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "~/components/page-header";
-import { Button } from "~/components/ui/button";
 import { getAllSlugs, getPostBySlug } from "~/lib/blog";
 import { generatePageMetadata } from "~/lib/metadata";
 import { renderPost } from "~/lib/render-post";

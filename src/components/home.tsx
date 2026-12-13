@@ -1,15 +1,15 @@
 "use client";
 
+import { DitherHover } from "@hackr/design/dither-hover";
+import { cn } from "@hackr/design/utils";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CommitGraph } from "~/components/commit-graph";
-import { DitherHover } from "~/components/dither-hover";
 import { ScrambleText } from "~/components/scramble-text";
 import { onPageReady } from "~/lib/page-ready";
 import type { Project } from "~/lib/projects";
 import { rowColorStyle } from "~/lib/row-color";
 import { contactLinks } from "~/lib/site-data";
-import { cn } from "~/lib/util";
 
 const aboutParagraphs = [
   "I also dabble in a lot of homelabbing projects — currently self-hosting dokploy, pyrodactyl, and home assistant.",

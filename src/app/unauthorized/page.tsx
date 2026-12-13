@@ -1,8 +1,8 @@
 "use client";
 
+import { Button } from "@hackr/design/ui/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "~/components/ui/button";
 import { authClient } from "~/lib/auth-client";
 
 export default function UnauthorizedPage() {

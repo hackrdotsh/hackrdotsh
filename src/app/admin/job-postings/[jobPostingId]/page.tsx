@@ -1,5 +1,9 @@
 "use client";
 
+import { ConfirmDialog } from "@hackr/design/confirm-dialog";
+import { Button } from "@hackr/design/ui/button";
+import { Input } from "@hackr/design/ui/input";
+import { Textarea } from "@hackr/design/ui/textarea";
 import { useMutation, useQuery } from "convex/react";
 import { Save, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
@@ -12,10 +16,6 @@ import {
   SaveBar,
   StatusText,
 } from "~/components/admin/ui";
-import { ConfirmDialog } from "~/components/confirm-dialog";
-import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
-import { Textarea } from "~/components/ui/textarea";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 

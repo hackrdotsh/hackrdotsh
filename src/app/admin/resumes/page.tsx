@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@hackr/design/ui/button";
+import { Input } from "@hackr/design/ui/input";
+import { Tag } from "@hackr/design/ui/tag";
 import { useMutation, useQuery } from "convex/react";
 import { Plus } from "lucide-react";
 import Link from "next/link";
@@ -13,9 +16,6 @@ import {
 } from "~/components/admin/ui";
 import { DownloadResumeButton } from "~/components/download-resume-button";
 import { ResumePreviewButton } from "~/components/resume-preview-button";
-import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
-import { Tag } from "~/components/ui/tag";
 import { parseResume } from "~/lib/resume";
 import { useResumePhone } from "~/lib/resume-phone";
 import { api } from "../../../../convex/_generated/api";

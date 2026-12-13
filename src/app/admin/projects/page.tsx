@@ -1,5 +1,9 @@
 "use client";
 
+import { ConfirmDialog } from "@hackr/design/confirm-dialog";
+import { DitherHover } from "@hackr/design/dither-hover";
+import { Button } from "@hackr/design/ui/button";
+import { Tag } from "@hackr/design/ui/tag";
 import { useMutation, useQuery } from "convex/react";
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -8,10 +12,6 @@ import {
   AdminSection,
   AdminShell,
 } from "~/components/admin/ui";
-import { ConfirmDialog } from "~/components/confirm-dialog";
-import { DitherHover } from "~/components/dither-hover";
-import { Button } from "~/components/ui/button";
-import { Tag } from "~/components/ui/tag";
 import { api } from "../../../../convex/_generated/api";
 import type { Doc, Id } from "../../../../convex/_generated/dataModel";
 import { ProjectForm } from "./project-form";

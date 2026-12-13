@@ -1,5 +1,20 @@
 "use client";
 
+import { ConfirmDialog } from "@hackr/design/confirm-dialog";
+import { Button } from "@hackr/design/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "@hackr/design/ui/dialog";
+import { Input } from "@hackr/design/ui/input";
+import { Switch } from "@hackr/design/ui/switch";
+import { Textarea } from "@hackr/design/ui/textarea";
+import { cn } from "@hackr/design/utils";
 import { useMutation, useQuery } from "convex/react";
 import {
   ChevronDown,
@@ -23,25 +38,10 @@ import {
   SaveBar,
   StatusText,
 } from "~/components/admin/ui";
-import { ConfirmDialog } from "~/components/confirm-dialog";
 import { DownloadResumeButton } from "~/components/download-resume-button";
 import { ResumePreviewButton } from "~/components/resume-preview-button";
-import { Button } from "~/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogFooter,
-  DialogHeader,
-  DialogPanel,
-  DialogPopup,
-  DialogTitle,
-} from "~/components/ui/dialog";
-import { Input } from "~/components/ui/input";
-import { Switch } from "~/components/ui/switch";
-import { Textarea } from "~/components/ui/textarea";
 import { parseResume, type ResumeData } from "~/lib/resume";
 import { useResumePhone } from "~/lib/resume-phone";
-import { cn } from "~/lib/utils";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 

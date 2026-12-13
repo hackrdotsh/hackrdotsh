@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@hackr/design/ui/button";
 import { useMutation, useQuery } from "convex/react";
 import { Plus } from "lucide-react";
 import Link from "next/link";
@@ -9,7 +10,6 @@ import {
   EmptyState,
   StatusText,
 } from "~/components/admin/ui";
-import { Button } from "~/components/ui/button";
 import { api } from "../../../../convex/_generated/api";
 
 export default function AdminJobPostingsPage() {

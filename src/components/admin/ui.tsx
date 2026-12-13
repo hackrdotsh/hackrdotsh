@@ -1,6 +1,6 @@
+import { Tag } from "@hackr/design/ui/tag";
+import { cn } from "@hackr/design/utils";
 import { AdminTabs } from "~/components/admin/tabs";
-import { Tag } from "~/components/ui/tag";
-import { cn } from "~/lib/utils";
 
 /** The admin page frame. It uses the full width of large displays. */
 export function AdminShell({ children }: { children: React.ReactNode }) {

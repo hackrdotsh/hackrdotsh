@@ -12,6 +12,7 @@
         "@cloudflare/workers-oauth-provider": "^1.3.0",
         "@convex-dev/better-auth": "file:patches/@convex-dev__better-auth@0.12.6.tgz",
         "@gsap/react": "^2.1.2",
+        "@hackr/design": "^0.1.1",
         "@modelcontextprotocol/sdk": "^1.32.2",
         "@phosphor-icons/react": "^2.1.10",
         "@tailwindcss/typography": "^0.5.19",
@@ -67,6 +68,7 @@
       "@convex-dev/better-auth": "file:patches/@convex-dev__better-auth@0.12.6.tgz",
       "@edge-runtime/vm": "5.0.0",
       "@gsap/react": "2.1.2",
+      "@hackr/design": "0.1.1",
       "@modelcontextprotocol/sdk": "1.32.2",
       "@phosphor-icons/react": "2.1.10",
       "@tailwindcss/postcss": "4.3.5",
@@ -1320,6 +1322,31 @@
       "peers": {
         "gsap": "required",
         "react": "required"
+      }
+    },
+    "@hackr/design@0.1.1": {
+      "integrity": "sha512-KjcPLouJYD8a1bS83tbVO29pKft6e4xRmAhU+hXa84hMwWM5iYoGElwysSxUWhUFk/6FyKq4Om8+1kPLRpIItg==",
+      "dependencies": {
+        "@base-ui/react": "1.9.0",
+        "class-variance-authority": "0.7.1",
+        "clsx": "2.1.1",
+        "lucide-react": "1.91.0",
+        "react": "19.2.8",
+        "react-dom": "19.2.8",
+        "tailwind-merge": "3.7.3",
+        "tailwindcss": "4.3.5"
+      },
+      "peerDependencies": {
+        "@base-ui/react": "^1.4.1",
+        "react": "^19.2.0",
+        "react-dom": "^19.2.0",
+        "tailwindcss": "^4.2.0"
+      },
+      "peers": {
+        "@base-ui/react": "required",
+        "react": "required",
+        "react-dom": "required",
+        "tailwindcss": "required"
       }
     },
     "@hexagon/base64@1.1.28": {

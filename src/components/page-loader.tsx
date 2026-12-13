@@ -1,8 +1,8 @@
 "use client";
 import { useGSAP } from "@gsap/react";
+import { cn } from "@hackr/design/utils";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
-import { cn } from "~/lib/util";
 
 gsap.registerPlugin(useGSAP);
 

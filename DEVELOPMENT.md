@@ -7,6 +7,8 @@ Personal portfolio built with Next.js, React, Tailwind CSS, and GSAP.
 - **Next.js** — App Router
 - **React**
 - **Tailwind CSS** — CSS-first config via `@theme inline`
+- **@hackr/design** — tokens, dither styles, and components, from the
+  [ants.land](https://ants.land) registry (set in `.npmrc`)
 - **GSAP** — animations
 - **Biome** — linting and formatting
 - **Nix** — dev shell via `flake.nix`

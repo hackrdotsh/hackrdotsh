@@ -1,5 +1,6 @@
-import { ArrowUpRight, Plus, Trash2 } from "lucide-react";
-import { Button } from "~/components/ui/button";
+import { paletteColor } from "@hackr/design/graph/led";
+import { LitRow } from "@hackr/design/lit-row";
+import { Button } from "@hackr/design/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -9,18 +10,19 @@ import {
   DialogPopup,
   DialogTitle,
   DialogTrigger,
-} from "~/components/ui/dialog";
-import { Input } from "~/components/ui/input";
+} from "@hackr/design/ui/dialog";
+import { Input } from "@hackr/design/ui/input";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "~/components/ui/select";
-import { Switch } from "~/components/ui/switch";
-import { Tag } from "~/components/ui/tag";
-import { Textarea } from "~/components/ui/textarea";
+} from "@hackr/design/ui/select";
+import { Switch } from "@hackr/design/ui/switch";
+import { Tag } from "@hackr/design/ui/tag";
+import { Textarea } from "@hackr/design/ui/textarea";
+import { ArrowUpRight, Plus, Trash2 } from "lucide-react";
 import {
   AreaSpecimen,
   BalanceSpecimen,
@@ -40,6 +42,10 @@ const colors = [
   { name: "accent", className: "bg-accent" },
   { name: "danger", className: "bg-danger" },
   { name: "danger-surface", className: "bg-danger-surface" },
+  {
+    name: "danger-surface-strong",
+    className: "bg-danger-surface-strong",
+  },
   { name: "code-string", className: "bg-code-string" },
   { name: "code-number", className: "bg-code-number" },
   { name: "code-variable", className: "bg-code-variable" },
@@ -201,7 +207,7 @@ export function DesignSystem() {
           </Specimen>
           <Specimen label="JetBrains Mono">
             <pre className="overflow-x-auto bg-surface-1 px-5 py-4 font-code text-[0.8125rem] leading-relaxed">
-              {"nix develop --command pnpm dev"}
+              {"nix develop --command ant run dev"}
             </pre>
           </Specimen>
         </Band>
@@ -399,32 +405,51 @@ export function DesignSystem() {
         </Band>
 
         <Band title="Rows">
-          <ul className="rows">
-            <li>
-              <a href="#ds-rows" className="row">
+          <Specimen label="Plain">
+            <ul className="rows">
+              <li>
+                <a href="#ds-rows" className="row">
+                  <span className="grid gap-1 sm:grid-cols-[120px_minmax(0,1fr)] sm:items-baseline sm:gap-6">
+                    <span className="pixel-11 text-faint">2026-11-24</span>
+                    <span className="font-semibold">A row that links</span>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="#ds-rows" className="row">
+                  <span className="grid gap-1 sm:grid-cols-[120px_minmax(0,1fr)] sm:items-baseline sm:gap-6">
+                    <span className="pixel-11 text-faint">2026-10-02</span>
+                    <span className="font-semibold">Another one</span>
+                  </span>
+                </a>
+              </li>
+              <li className="row">
                 <span className="grid gap-1 sm:grid-cols-[120px_minmax(0,1fr)] sm:items-baseline sm:gap-6">
-                  <span className="pixel-11 text-faint">2026-11-24</span>
-                  <span className="font-semibold">A row that links</span>
+                  <span className="pixel-11 text-faint">2026-09-15</span>
+                  <span className="text-muted-foreground">
+                    A row that only holds content
+                  </span>
                 </span>
-              </a>
-            </li>
-            <li>
-              <a href="#ds-rows" className="row">
-                <span className="grid gap-1 sm:grid-cols-[120px_minmax(0,1fr)] sm:items-baseline sm:gap-6">
-                  <span className="pixel-11 text-faint">2026-10-02</span>
-                  <span className="font-semibold">Another one</span>
+              </li>
+            </ul>
+          </Specimen>
+          <Specimen label="Lit">
+            <ul className="grid gap-px">
+              <LitRow
+                colors={[paletteColor(0), paletteColor(4)]}
+                className="px-5 py-6"
+              >
+                <span className="lit-title font-semibold">
+                  Lit in its own colours
                 </span>
-              </a>
-            </li>
-            <li className="row">
-              <span className="grid gap-1 sm:grid-cols-[120px_minmax(0,1fr)] sm:items-baseline sm:gap-6">
-                <span className="pixel-11 text-faint">2026-09-15</span>
-                <span className="text-muted-foreground">
-                  A row that only holds content
+              </LitRow>
+              <LitRow className="px-5 py-6">
+                <span className="lit-title font-semibold">
+                  Lit in the accent
                 </span>
-              </span>
-            </li>
-          </ul>
+              </LitRow>
+            </ul>
+          </Specimen>
         </Band>
 
         <Band title="Graph">

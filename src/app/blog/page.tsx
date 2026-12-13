@@ -1,6 +1,6 @@
+import { DitherHover } from "@hackr/design/dither-hover";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DitherHover } from "~/components/dither-hover";
 import { PageHeader } from "~/components/page-header";
 import { getPostMetaList } from "~/lib/blog";
 import { generatePageMetadata } from "~/lib/metadata";

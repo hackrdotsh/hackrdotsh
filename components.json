@@ -16,7 +16,7 @@
   "menuAccent": "subtle",
   "aliases": {
     "components": "~/components",
-    "utils": "~/lib/utils",
+    "utils": "@hackr/design/utils",
     "ui": "~/components/ui",
     "lib": "~/lib",
     "hooks": "~/hooks"

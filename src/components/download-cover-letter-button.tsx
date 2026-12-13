@@ -1,8 +1,8 @@
 "use client";
 
+import { Button } from "@hackr/design/ui/button";
 import { FileDown } from "lucide-react";
 import { useCallback } from "react";
-import { Button } from "~/components/ui/button";
 import { generateCoverLetterPDF } from "~/lib/generate-cover-letter-pdf";
 
 interface DownloadCoverLetterButtonProps {

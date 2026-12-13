@@ -1,14 +1,14 @@
 "use client";
 
-import { Eye } from "lucide-react";
-import { useState } from "react";
-import { Button } from "~/components/ui/button";
+import { Button } from "@hackr/design/ui/button";
 import {
   Dialog,
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "~/components/ui/dialog";
+} from "@hackr/design/ui/dialog";
+import { Eye } from "lucide-react";
+import { useState } from "react";
 import { generateResumePDF } from "~/lib/generate-resume-pdf";
 import type { ResumeData } from "~/lib/resume";
 

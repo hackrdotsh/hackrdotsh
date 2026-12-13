@@ -1,16 +1,16 @@
 "use client";
 
 import { useGSAP } from "@gsap/react";
+import { Button } from "@hackr/design/ui/button";
+import { cn } from "@hackr/design/utils";
 import gsap from "gsap";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrambleText } from "~/components/scramble-text";
-import { Button } from "~/components/ui/button";
 import { isOwnerEmail } from "~/lib/admin";
 import { authClient } from "~/lib/auth-client";
 import { onPageReady } from "~/lib/page-ready";
-import { cn } from "~/lib/util";
 
 gsap.registerPlugin(useGSAP);
 

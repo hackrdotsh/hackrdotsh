@@ -26,7 +26,7 @@ The Nix flake (`flake.nix`) provides `ant` (a pinned release binary), `nodejs_24
 ## Toolchain Requirements
 
 - **Node.js**: 24 (pinned in `package.json` engines and `.node-version`)
-- **Ant**: v17.2.e0ad9358.0, the package manager (`ant.lock`; no npm/pnpm lockfiles). Pinned in `flake.nix` and `scripts/install-ant.sh`; keep the two in step
+- **Ant**: v17.2.e0ad9358.0, the package manager (`ant.lock`; no npm/pnpm lockfiles). Pinned in `flake.nix` and `scripts/install-ant.sh`; keep the two in step. `.npmrc` points the `@hackr` scope at the ants.land registry, where `@hackr/design` is published
 - **Biome**: 2.4.12 (linter + formatter, replaces ESLint/Prettier)
 - **Vite 8** via **vinext**: `vite.config.ts` wires `vinext()` + `@cloudflare/vite-plugin`; `worker/index.ts` is the Worker entry (required — delegates to `vinext/server/fetch-handler`)
 - **Tailwind CSS**: v4 via `@tailwindcss/vite` (no `tailwind.config`, no PostCSS config — configuration is CSS-first via `@theme` blocks in `globals.css`)
@@ -50,7 +50,7 @@ src/
   app/             # App Router (layout.tsx, page.tsx, globals.css)
                    # /guestbook = public guestbook (GitHub-sign-in + notes feed)
   components/      # React components
-  lib/             # Utilities (cn helper, auth-client/auth-server, admin)
+  lib/             # Utilities (auth-client/auth-server, admin, page-ready)
 convex/
   guestbook.ts     # Guestbook list/sign/remove (owner can delete any entry)
   projects.ts      # Projects for the home page, showcase and footer, edited at
@@ -69,7 +69,7 @@ public/            # Static assets
 
 - **Path alias**: `~/*` maps to `./src/*` (configured in `tsconfig.json` `paths`). Use this for all internal imports.
 - **Layout**: `RootLayout` wraps all pages with DM Sans and Departure Mono fonts, the `PageLoader`, the navbar, and the footer.
-- **Design system**: tokens live in `src/app/globals.css`; dither patterns and component classes (`btn`, `field`, `tag`, `rows`, `dither-frame`, `rule`) live in `src/app/design-system.css`. `/admin/design-system` shows every token and component; add new ones there. The look is dark only, square-cornered, and built from dither. The components change colour and pattern instantly and only animate travel (button presses, the select highlight). Page motion lives outside them: `PageLoader` plays on load and fires `page-ready`, then `ScrambleText`, `DitherHover` and the glitch classes run. Everything inside `DitherInScope` (the page and footer) dithers in from top to bottom automatically, including content that loads later; see its target list, and use `data-dither-in` or `data-dither-skip` to opt an element in or out. Use `onPageReady` from `~/lib/page-ready` to start entrance animations, register `useGSAP` before use, and honour `prefers-reduced-motion`.
+- **Design system**: the shared tokens, base styles, dither patterns, and component classes (`btn`, `field`, `tag`, `rows`, `dither-frame`, `rule`, `lit-row`) come from the `@hackr/design` package, imported once in `src/app/globals.css` (`@hackr/design/styles.css`). Its components are imported from the package too: `@hackr/design/ui/*` (button, dialog, input, scroll-area, select, spinner, switch, tag, textarea), `@hackr/design/graph/*`, `@hackr/design/dither-hover`, `@hackr/design/lit-row`, and `@hackr/design/confirm-dialog`. Change shared pieces in the package (design.hackr.sh), publish, then `ant update @hackr/design`. `globals.css` keeps only what's specific to this site: the navbar spacing and JetBrains Mono code-font tokens, the Departure Mono `@font-face`, the glitch keyframes, `.label`, `.link-sweep`, `.row-hover`, and blog prose. Fonts load from Google Fonts (DM Sans with italics, JetBrains Mono) and `public/fonts`, not `@hackr/design/fonts.css`, whose DM Sans has no italics. `/admin/design-system` shows every token and component; add new ones there. The look is dark only, square-cornered, and built from dither. The components change colour and pattern instantly and only animate travel (button presses, the select highlight). Page motion lives outside them: `PageLoader` plays on load and fires `page-ready`, then `ScrambleText`, `DitherHover` and the glitch classes run. Everything inside `DitherInScope` (the page and footer) dithers in from top to bottom automatically, including content that loads later; see its target list, and use `data-dither-in` or `data-dither-skip` to opt an element in or out. Use `onPageReady` from `~/lib/page-ready` to start entrance animations, register `useGSAP` before use, and honour `prefers-reduced-motion`.
 
 ## UI Components
 
@@ -78,8 +78,8 @@ Install all new UI components from **COSS UI** (`https://coss.com/ui`) instead o
 ## Code Conventions
 
 - **Styling**: Tailwind CSS v4 classes. No `tailwind.config` — use `@theme inline {}` blocks in CSS for custom theme tokens (see `globals.css`).
-- **Class merging**: Use `cn()` from `~/lib/util` (clsx + tailwind-merge) for conditional/merged class names.
-- **Imports**: Use `~/` path alias for internal imports (e.g., `~/lib/util`, `~/components/navbar`).
+- **Class merging**: Use `cn()` from `@hackr/design/utils` (clsx + tailwind-merge) for conditional/merged class names.
+- **Imports**: Use `~/` path alias for internal imports (e.g., `~/lib/page-ready`, `~/components/navbar`).
 - **Formatting**: 2-space indentation (Biome enforced). Biome auto-organizes imports.
 
 ## Gotchas
@@ -89,7 +89,7 @@ Install all new UI components from **COSS UI** (`https://coss.com/ui`) instead o
 - **Biome domains**: The linter has Next.js and React recommended rule domains enabled — it will catch Next-specific issues.
 - **`noUnknownAtRules` is off**: Biome's CSS lint rule for unknown at-rules is disabled because Tailwind v4 uses at-rules like `@theme` that Biome doesn't recognize.
 - **`VINEXT_KV_CACHE`**: the KV namespace id in `wrangler.jsonc` must be created with `npx wrangler kv namespace create VINEXT_KV_CACHE` and pasted in before deploying.
-- **Security `overrides`** in `package.json` pin patched transitive dependencies. Keep them unless the resolved dependency tree no longer needs them; run `ant run audit` after changes. The `@tailwindcss/typography` entry isn't a security pin: Ant can't parse that package's `insiders` peer range, so it points the peer at the root's `tailwindcss` range. The `shadcn` CLI is not installed. Existing switch state variants live in `src/app/base-ui.css`, without a CLI runtime dependency.
+- **Security `overrides`** in `package.json` pin patched transitive dependencies. Keep them unless the resolved dependency tree no longer needs them; run `ant run audit` after changes. The `@tailwindcss/typography` entry isn't a security pin: Ant can't parse that package's `insiders` peer range, so it points the peer at the root's `tailwindcss` range. The `shadcn` CLI is not installed. Existing switch state variants come from `@hackr/design/styles.css`, without a CLI runtime dependency.
 - **MDX blog posts** are read from `content/` via `fs` + `gray-matter` (no `@next/mdx` — vinext doesn't run webpack loaders).
 
 <!-- convex-ai-start -->
