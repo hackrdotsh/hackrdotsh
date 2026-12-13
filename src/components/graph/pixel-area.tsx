@@ -25,6 +25,7 @@ import {
   type Rgb,
   rgba,
   toRgb,
+  useBloom,
   useOnScreen,
   whiten,
 } from "./led";
@@ -82,6 +83,7 @@ export function PixelArea({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const bloom = useBloom();
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<{ column: number; x: number } | null>(
     null,
@@ -134,10 +136,7 @@ export function PixelArea({
     element.width = width * ratio;
     element.height = height * ratio;
     const context = element.getContext("2d");
-    const glow = document.createElement("canvas");
-    glow.width = element.width;
-    glow.height = element.height;
-    const lights = glow.getContext("2d");
+    const lights = bloom.resize(element.width, element.height);
     if (!context || !lights) return;
 
     const cols = Math.max(2, Math.floor((width - 2) / PITCH));
@@ -293,21 +292,7 @@ export function PixelArea({
         }
       }
 
-      // Bloom: lit pixels blurred and added back, then drawn sharp.
-      context.save();
-      context.setTransform(1, 0, 0, 1, 0, 0);
-      context.globalCompositeOperation = "lighter";
-      context.filter = `blur(${4 * ratio}px)`;
-      context.globalAlpha = 0.85;
-      context.drawImage(glow, 0, 0);
-      context.filter = `blur(${12 * ratio}px)`;
-      context.globalAlpha = 0.5;
-      context.drawImage(glow, 0, 0);
-      context.filter = "none";
-      context.globalAlpha = 1;
-      context.globalCompositeOperation = "source-over";
-      context.drawImage(glow, 0, 0);
-      context.restore();
+      bloom.spread();
 
       // The zero line, where holdings end and debts begin.
       if (maxDown > 0) {
@@ -422,6 +407,7 @@ export function PixelArea({
         }}
       >
         <canvas ref={canvas} className="absolute inset-0 h-full w-full" />
+        {bloom.layers}
         {day !== null && hover && (
           <div
             className={cn(

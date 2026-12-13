@@ -27,6 +27,7 @@ import {
   type Rgb,
   rgba,
   toRgb,
+  useBloom,
   useOnScreen,
   whiten,
 } from "./led";
@@ -80,6 +81,7 @@ function Matrix({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const bloom = useBloom();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const spans = useRef<Span[]>([]);
   const target = useRef<string | null | undefined>(highlighted);
@@ -120,10 +122,7 @@ function Matrix({
     element.width = width * ratio;
     element.height = height * ratio;
     const context = element.getContext("2d");
-    const glow = document.createElement("canvas");
-    glow.width = element.width;
-    glow.height = element.height;
-    const lights = glow.getContext("2d");
+    const lights = bloom.resize(element.width, element.height);
     if (!context || !lights) return;
 
     const cols = Math.max(1, Math.floor((width - 2) / PITCH));
@@ -280,21 +279,7 @@ function Matrix({
         context.restore();
       }
 
-      // Bloom: the lit pixels blurred twice and added back, then drawn sharp on top.
-      context.save();
-      context.setTransform(1, 0, 0, 1, 0, 0);
-      context.globalCompositeOperation = "lighter";
-      context.filter = `blur(${4 * ratio}px)`;
-      context.globalAlpha = 0.9;
-      context.drawImage(glow, 0, 0);
-      context.filter = `blur(${12 * ratio}px)`;
-      context.globalAlpha = 0.6;
-      context.drawImage(glow, 0, 0);
-      context.filter = "none";
-      context.globalAlpha = 1;
-      context.globalCompositeOperation = "source-over";
-      context.drawImage(glow, 0, 0);
-      context.restore();
+      bloom.spread();
 
       // Halos: one following the scan head, and one over a hovered segment.
       const halo = (x: number, y: number, radius: number, alpha: number) => {
@@ -394,6 +379,7 @@ function Matrix({
       onPointerLeave={() => onHighlight?.(null)}
     >
       <canvas ref={canvas} className="absolute inset-0 h-full w-full" />
+      {bloom.layers}
     </div>
   );
 }

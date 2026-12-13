@@ -3,7 +3,7 @@
  * noise for which pixels are lit, and the palettes.
  */
 
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useMemo, useRef } from "react";
 
 /** Distinct hues at the accent's lightness and chroma. */
 const PALETTE = [250, 150, 345, 300, 195, 95, 25, 60, 275, 170, 225, 120].map(
@@ -96,4 +96,61 @@ export function useOnScreen(
     return () => observer.disconnect();
   }, [element]);
   return visible;
+}
+
+const LAYER = "pointer-events-none absolute inset-0 h-full w-full";
+
+/**
+ * A graph's bloom, blurred by the browser. The graph draws its lit pixels
+ * sharp with `resize`'s context, then `spread()` copies them into two layers
+ * that CSS blurs and screens over it. A blur in the canvas itself runs on the
+ * CPU every frame in Firefox; a CSS filter runs on the GPU.
+ */
+export function useBloom() {
+  const sharp = useRef<HTMLCanvasElement>(null);
+  const near = useRef<HTMLCanvasElement>(null);
+  const far = useRef<HTMLCanvasElement>(null);
+
+  return useMemo(() => {
+    const blurred = [near, far];
+
+    /** Size every layer in device pixels; returns the context for the sharp pixels. */
+    const resize = (width: number, height: number) => {
+      for (const layer of [sharp, ...blurred]) {
+        if (!layer.current) continue;
+        layer.current.width = width;
+        layer.current.height = height;
+      }
+      return sharp.current?.getContext("2d") ?? null;
+    };
+
+    const spread = () => {
+      const source = sharp.current;
+      if (!source) return;
+      for (const layer of blurred) {
+        const context = layer.current?.getContext("2d");
+        if (!context) continue;
+        context.clearRect(0, 0, source.width, source.height);
+        context.drawImage(source, 0, 0);
+      }
+    };
+
+    const layers = (
+      <>
+        <canvas
+          ref={far}
+          className={LAYER}
+          style={{ filter: "blur(12px)", opacity: 0.6, mixBlendMode: "screen" }}
+        />
+        <canvas
+          ref={near}
+          className={LAYER}
+          style={{ filter: "blur(4px)", opacity: 0.9, mixBlendMode: "screen" }}
+        />
+        <canvas ref={sharp} className={LAYER} />
+      </>
+    );
+
+    return { resize, spread, layers };
+  }, []);
 }
