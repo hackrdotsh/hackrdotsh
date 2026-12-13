@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <rect width="32" height="32" fill="#0d0c0b"/>
-  <text x="3" y="23" font-size="18" fill="#e9e8e4" font-family="monospace">0x</text>
-  <rect x="26" y="18" width="4" height="4" fill="#00c28c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <title>hackr.</title>
+  <path fill="#0d0c0b" d="M0 0h16v16H0z"/>
+  <path fill="#00c28c" d="M12 11h2v1h-2zM12 12h2v1h-2z"/>
+  <path fill="#e9e8e4" d="M3 2h2v1h-2zM3 3h2v1h-2zM3 4h2v1h-2zM3 5h2v1h-2zM6 5h3v1h-3zM3 6h7v1h-7zM3 7h3v1h-3zM9 7h2v1h-2zM3 8h2v1h-2zM9 8h2v1h-2zM3 9h2v1h-2zM9 9h2v1h-2zM3 10h2v1h-2zM9 10h2v1h-2zM3 11h2v1h-2zM9 11h2v1h-2zM3 12h2v1h-2zM9 12h2v1h-2z"/>
 </svg>
