@@ -2,25 +2,31 @@
 
 ## Project Overview
 
-Personal portfolio/site built with **vinext** (Next.js 16 App Router API on Vite, deployed to Cloudflare Workers), **React 19**, **Tailwind CSS v4**, and **GSAP** for animations. Auth is **Better Auth** (passkey-only) backed by a locally-installed Convex component. Managed via **pnpm** with a **Nix flake** dev shell.
+Personal portfolio/site built with **vinext** (Next.js 16 App Router API on Vite, deployed to Cloudflare Workers), **React 19**, **Tailwind CSS v4**, and **GSAP** for animations. Auth is **Better Auth** (passkey-only) backed by a locally-installed Convex component. Packages are managed with **Ant** (`ant.lock`), with a **Nix flake** dev shell.
 
 ## Essential Commands
 
 ```bash
-pnpm dev          # Start vinext dev server (localhost:3002, runs in workerd)
-pnpm build        # convex deploy + vinext build (production)
-pnpm start        # Serve the built Worker locally (wrangler dev)
-pnpm deploy       # convex deploy (prod) + deploy the built Worker (@vinext/cloudflare); run pnpm build first if dist/ is stale
-pnpm lint         # Run Biome linter
-pnpm format       # Format code with Biome (writes in place)
+ant install          # Install from ant.lock (CI: ant install --frozen-lockfile)
+ant run dev          # Start vinext dev server (localhost:3002, runs in workerd)
+ant run build        # convex deploy + vinext build (production)
+ant run start        # Serve the built Worker locally (wrangler dev)
+ant run deploy       # convex deploy (prod) + deploy the built Worker (@vinext/cloudflare); run ant run build first if dist/ is stale
+ant run lint         # Run Biome linter
+ant run format       # Format code with Biome (writes in place)
+ant run typecheck    # tsc --noEmit
+ant run test         # vitest run
+ant run audit        # Check ant.lock against npm's security advisories (scripts/audit.mjs)
 ```
 
-The Nix flake (`flake.nix`) provides `pnpm`, `nodejs_24`, and `biome` in the dev shell. Enter via `direnv allow` (`.envrc` contains `use flake`). It also exports `SSL_CERT_FILE` — workerd needs it for outbound TLS (Convex, Google Fonts) on NixOS.
+For a frontend-only build that deploys nothing, run `node_modules/.bin/vinext build`. The CLIs (vinext, vite, tsc, vitest, wrangler, convex) run on Node; the scripts in `scripts/` run on Ant. The Worker itself runs on workerd.
+
+The Nix flake (`flake.nix`) provides `ant` (a pinned release binary), `nodejs_24`, and `biome` in the dev shell. Enter via `direnv allow` (`.envrc` contains `use flake`). It also exports `SSL_CERT_FILE` — workerd needs it for outbound TLS (Convex, Google Fonts) on NixOS.
 
 ## Toolchain Requirements
 
 - **Node.js**: 24 (pinned in `package.json` engines and `.node-version`)
-- **pnpm**: 10.22.0 (pinned via `packageManager` field — corepack will enforce)
+- **Ant**: v17.2.e0ad9358.0, the package manager (`ant.lock`; no npm/pnpm lockfiles). Pinned in `flake.nix` and `scripts/install-ant.sh`; keep the two in step
 - **Biome**: 2.4.12 (linter + formatter, replaces ESLint/Prettier)
 - **Vite 8** via **vinext**: `vite.config.ts` wires `vinext()` + `@cloudflare/vite-plugin`; `worker/index.ts` is the Worker entry (required — delegates to `vinext/server/fetch-handler`)
 - **Tailwind CSS**: v4 via `@tailwindcss/vite` (no `tailwind.config`, no PostCSS config — configuration is CSS-first via `@theme` blocks in `globals.css`)
@@ -35,7 +41,7 @@ The Nix flake (`flake.nix`) provides `pnpm`, `nodejs_24`, and `biome` in the dev
 - Admin gating: `src/proxy.ts` (Next 16 proxy convention, optimistic cookie check) + per-layout email allowlist in `src/app/admin/*/layout.tsx`. The allowlist email is centralized as `ADMIN_EMAIL` in `src/lib/admin.ts` (re-exported from `src/lib/auth-server.ts`); privileged API routes must use the `isAdmin()` helper from `src/lib/auth-server.ts` (not just `isAuthenticated()`). Convex mutations that change site content call `requireOwner(ctx)` from `convex/auth.ts`, since a GitHub guest also has a session
 - Env vars on the Convex deployment (set via `npx convex env set`): `BETTER_AUTH_SECRET`, `SITE_URL`, `PASSKEY_SETUP_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`. GitHub OAuth app callback URL is `<SITE_URL>/api/auth/callback/github` (i.e. `https://hackr.sh/...` prod, `http://localhost:3002/...` dev) — better-auth builds it from `SITE_URL`; the app's `/api/auth/[...all]` route proxies the callback to Convex. Dev and prod each need their own OAuth app + env values
 - Rotating `BETTER_AUTH_SECRET` invalidates the JWT plugin's JWKS (private keys in the component's `jwks` table are encrypted with the secret) — afterwards, delete all rows in the betterAuth component's `jwks` table on the deployment (`npx convex dashboard [--prod]` → Data → jwks), or every Convex token mint 500s and `ctx.auth.getUserIdentity()` returns null (symptom: mutations throw "Not authenticated" despite a valid session)
-- Keep `better-auth` and `@better-auth/passkey` on the same release, currently `1.6.33`. `@convex-dev/better-auth@0.12.6` requires Better Auth `<1.7.0`. Its provider types need the type-only patch in `patches/`; do not replace this with a cast. `@better-fetch/fetch@1.3.1` and `@better-auth/utils@0.4.2` satisfy the auth packages' exact peers. See `SECURITY.md` for remaining upstream advisories and upgrade constraints.
+- Keep `better-auth` and `@better-auth/passkey` on the same release, currently `1.6.33`. `@convex-dev/better-auth@0.12.6` requires Better Auth `<1.7.0`. Its provider types need the type-only patch in `patches/`; do not replace this with a cast. Ant can't apply patches, so `package.json` installs `patches/@convex-dev__better-auth@0.12.6.tgz`, the npm release with the patch applied; rebuild it with `ant scripts/patch-package.mjs @convex-dev/better-auth 0.12.6` after changing the `.patch`. `@better-fetch/fetch@1.3.1` and `@better-auth/utils@0.4.2` satisfy the auth packages' exact peers. See `SECURITY.md` for remaining upstream advisories and upgrade constraints.
 
 ## Architecture
 
@@ -79,11 +85,11 @@ Install all new UI components from **COSS UI** (`https://coss.com/ui`) instead o
 ## Gotchas
 
 - **Tailwind v4 has no config file**: Theme customization happens in CSS via `@theme inline {}` directives. Don't create a `tailwind.config.js/ts` or a `postcss.config` — Tailwind runs through `@tailwindcss/vite`.
-- **sharp is ignored**: `pnpm-workspace.yaml` ignores the `sharp` dependency (image optimization uses it but it can fail in Nix environments).
+- **sharp is not built**: Ant runs dependency install scripts only for `trustedDependencies` in `package.json` (`esbuild`, `workerd`). Leave `sharp` out: its install script can fail in Nix environments.
 - **Biome domains**: The linter has Next.js and React recommended rule domains enabled — it will catch Next-specific issues.
 - **`noUnknownAtRules` is off**: Biome's CSS lint rule for unknown at-rules is disabled because Tailwind v4 uses at-rules like `@theme` that Biome doesn't recognize.
 - **`VINEXT_KV_CACHE`**: the KV namespace id in `wrangler.jsonc` must be created with `npx wrangler kv namespace create VINEXT_KV_CACHE` and pasted in before deploying.
-- **Security `pnpm.overrides`** in `package.json` pin patched transitive dependencies. Keep them unless the resolved dependency tree no longer needs them; run `pnpm audit` after changes. The `shadcn` CLI is not installed. Existing switch state variants live in `src/app/base-ui.css`, without a CLI runtime dependency.
+- **Security `overrides`** in `package.json` pin patched transitive dependencies. Keep them unless the resolved dependency tree no longer needs them; run `ant run audit` after changes. The `@tailwindcss/typography` entry isn't a security pin: Ant can't parse that package's `insiders` peer range, so it points the peer at the root's `tailwindcss` range. The `shadcn` CLI is not installed. Existing switch state variants live in `src/app/base-ui.css`, without a CLI runtime dependency.
 - **MDX blog posts** are read from `content/` via `fs` + `gray-matter` (no `@next/mdx` — vinext doesn't run webpack loaders).
 
 <!-- convex-ai-start -->

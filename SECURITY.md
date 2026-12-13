@@ -8,14 +8,18 @@ The updated Nix lock resolves Node 24.21.0.
 After changing dependencies, run:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm exec vinext build
-pnpm exec tsc --noEmit
-pnpm lint
-pnpm audit
+ant install --frozen-lockfile
+node_modules/.bin/vinext build
+ant run typecheck
+ant run lint
+ant run audit
 ```
 
-The frontend build does not deploy Convex. `pnpm build` also deploys Convex and
+Ant has no audit command. `ant run audit` runs `scripts/audit.mjs`, which sends
+the npm packages in `ant.lock` to npm's advisory endpoint, as `npm audit` does,
+and exits nonzero when any advisory applies.
+
+The frontend build does not deploy Convex. `ant run build` also deploys Convex and
 requires deployment credentials. A successful build does not verify passkey or
 GitHub sign-in against the production backend.
 
@@ -34,7 +38,7 @@ Six Better Auth audit entries remain, covering four advisories:
 | GHSA-965c-763c-88jm | OAuth state accepted as a magic link | Magic Link plugin is not enabled. |
 | GHSA-44jh-23m7-hpcf | SQL-adapter rate-limit race | The app uses the Convex adapter, not Drizzle or Kysely. Audit reports this against three installed packages. |
 
-These advisories are not suppressed. `pnpm audit` still exits nonzero. Their
+These advisories are not suppressed. `ant run audit` still exits nonzero. Their
 affected configurations are not used by this app, but the packages remain in
 the dependency tree. Reassess this table before enabling another auth plugin or
 changing adapters. Upgrade the integration and auth packages together when
@@ -53,8 +57,15 @@ Keep the existing renderer until a Worker-compatible patched release or a
 tested renderer migration is available. Do not pass untrusted SVG nodes,
 attributes, or styles to this renderer. The current OG route constructs its
 own elements and styles; request parameters supply text only. This is a usage
-restriction, not a fix for the installed vulnerable package. The full audit
-therefore reports seven entries, not zero.
+restriction, not a fix for the installed vulnerable package. These account for
+seven audit entries.
+
+## Overrides behind newer advisories
+
+As of 2026-12-12, the audit also reports advisories published after two
+override pins in `package.json` were set: `hono@4.13.11` (fixed in 4.13.16) and
+`dompurify@3.4.17` (fixed in 3.5.0). Raise those pins after testing the MCP
+routes and PDF generation that use them.
 
 ## Compatibility patch
 
@@ -64,6 +75,13 @@ newer Better Auth 1.6 releases. The patch describes the concrete Convex plugin
 interfaces that the provider consumes, allowing additional client plugins
 structurally. It changes TypeScript declarations and their source, not runtime
 JavaScript. Keep the patch until an upstream release fixes this declaration.
+
+Ant can't apply patches, so `package.json` installs
+`patches/@convex-dev__better-auth@0.12.6.tgz` instead: the npm release, checked
+against the registry's integrity, with the patch applied. `ant.lock` records the
+tarball's integrity. After changing the patch, rebuild the tarball with
+`ant scripts/patch-package.mjs @convex-dev/better-auth 0.12.6`; the output is
+reproducible, so an unchanged patch gives an identical file.
 
 ## Component tooling
 

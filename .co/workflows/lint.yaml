@@ -9,6 +9,6 @@ jobs:
       ramMiB: 16384
     steps:
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: sh scripts/install-ant.sh && "$HOME/.local/bin/ant" install --frozen-lockfile
       - name: Lint
-        run: pnpm lint
+        run: node_modules/.bin/biome check

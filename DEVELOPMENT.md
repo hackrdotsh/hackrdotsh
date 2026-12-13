@@ -10,34 +10,36 @@ Personal portfolio built with Next.js, React, Tailwind CSS, and GSAP.
 - **GSAP** — animations
 - **Biome** — linting and formatting
 - **Nix** — dev shell via `flake.nix`
-- **pnpm** — package management
+- **Ant** — package management (`ant.lock`)
 
 ## Getting Started
 
-Requires **Node.js 24** and **pnpm**.
+With Nix, `direnv allow` (or `nix develop`) provides [Ant](https://antjs.org),
+Node.js 24, and Biome. Without Nix, install Ant v17.2.e0ad9358.0 (on Linux,
+`sh scripts/install-ant.sh` puts it in `~/.local/bin`), Node.js 24, and
+Biome.
 
 ```bash
-pnpm install
-pnpm dev
+ant install
+ant run dev
 ```
 
 Open [http://localhost:3002](http://localhost:3002) in your browser.
 
-Alternatively, enter the Nix dev shell:
-
-```bash
-direnv allow
-```
-
-This provides `pnpm`, `nodejs_24`, and `biome`.
+Ant installs the packages; vinext, Vite, `tsc`, vitest, and wrangler run on
+Node, and the Worker runs on workerd.
 
 ## Cloudflare builds
 
-Workers Builds deploys every push to `main` on GitHub. No build command is
-needed: when `pnpm install` runs there, `scripts/workers-ci-build.mjs` builds
-the site, and the default deploy command (`npx wrangler deploy`) picks up the
-generated configuration. Locally the script does nothing.
+Workers Builds deploys every push to `main` on GitHub. It can't install with
+Ant, so its own install step is switched off and the build command does it:
 
+- Build variable `SKIP_DEPENDENCY_INSTALL` = `1`.
+- Build command `sh scripts/workers-ci-build.sh`. It fetches the pinned Ant,
+  runs `ant install --frozen-lockfile`, deploys Convex (see below), and runs
+  `vinext build`.
+- The default deploy command (`npx wrangler deploy`) picks up the generated
+  configuration.
 - Production's public Convex URLs come from the committed `.env.production`.
   Dev values belong in `.env.development.local`, which production builds never
   read.
@@ -47,20 +49,25 @@ generated configuration. Locally the script does nothing.
 - Cloudflare selects Node 24 from `.node-version`. Remove any older
   `NODE_VERSION` override.
 
-To deploy by hand, run `pnpm build` and then `pnpm deploy`.
+To deploy by hand, run `ant run build` and then `ant run deploy`.
 
-Run `pnpm audit` to review dependency advisories. See `SECURITY.md` for the
+Run `ant run audit` to review dependency advisories. See `SECURITY.md` for the
 remaining Better Auth compatibility constraint.
 
 ## Scripts
 
-| Command          | Description            |
-| ---------------- | ---------------------- |
-| `pnpm dev`       | Start dev server       |
-| `pnpm build`     | Production build       |
-| `pnpm start`     | Start production server|
-| `pnpm lint`      | Run Biome linter       |
-| `pnpm format`    | Format with Biome      |
+| Command             | Description                                   |
+| ------------------- | --------------------------------------------- |
+| `ant run dev`       | Start dev server                              |
+| `ant run build`     | Deploy Convex, then build the site            |
+| `ant run start`     | Start production server                       |
+| `ant run lint`      | Run Biome linter                              |
+| `ant run format`    | Format with Biome                             |
+| `ant run typecheck` | Type check                                    |
+| `ant run test`      | Run the tests                                 |
+| `ant run audit`     | Check `ant.lock` against security advisories  |
+
+`node_modules/.bin/vinext build` builds the site without deploying Convex.
 
 ## Project Structure
 
