@@ -75,13 +75,14 @@ export const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /**
  * Whether `element` is on screen, kept in a ref so drawing loops can check it
- * every frame. `onShow` runs when it scrolls back into view, to restart one.
+ * every frame. `onShow` runs when it comes into view, to start or restart one.
  */
 export function useOnScreen(
   element: RefObject<HTMLElement | null>,
   onShow: () => void,
 ) {
-  const visible = useRef(true);
+  // Unknown until the observer first reports, so nothing draws before it does.
+  const visible = useRef(false);
   const show = useRef(onShow);
   show.current = onShow;
   useEffect(() => {
@@ -98,7 +99,36 @@ export function useOnScreen(
   return visible;
 }
 
+let scrolledAt = 0;
+if (typeof window !== "undefined") {
+  window.addEventListener("scroll", () => (scrolledAt = performance.now()), {
+    capture: true,
+    passive: true,
+  });
+}
+
+/**
+ * Whether the page scrolled in the last moment. Graphs hold their shimmer
+ * while it does: every redraw re-uploads the canvas, and on a large Retina
+ * screen that makes scrolling stutter.
+ */
+export function scrolling(): boolean {
+  return performance.now() - scrolledAt < 200;
+}
+
+/**
+ * A graph canvas's 2D context, drawn on the CPU. Graphs draw thousands of
+ * small rectangles a frame; Firefox on macOS sends each one to the GPU
+ * process when the canvas is accelerated, and falls far behind.
+ * `willReadFrequently` keeps the canvas in memory, so each frame uploads once.
+ */
+export function graphContext(canvas: HTMLCanvasElement | null | undefined) {
+  return canvas?.getContext("2d", { willReadFrequently: true }) ?? null;
+}
+
 const LAYER = "pointer-events-none absolute inset-0 h-full w-full";
+/** The blurred layers' resolution against the sharp one's; the blur hides the difference. */
+const GLOW_SCALE = 0.5;
 
 /**
  * A graph's bloom, blurred by the browser. The graph draws its lit pixels
@@ -116,22 +146,27 @@ export function useBloom() {
 
     /** Size every layer in device pixels; returns the context for the sharp pixels. */
     const resize = (width: number, height: number) => {
-      for (const layer of [sharp, ...blurred]) {
-        if (!layer.current) continue;
-        layer.current.width = width;
-        layer.current.height = height;
+      if (sharp.current) {
+        sharp.current.width = width;
+        sharp.current.height = height;
       }
-      return sharp.current?.getContext("2d") ?? null;
+      for (const layer of blurred) {
+        if (!layer.current) continue;
+        layer.current.width = Math.ceil(width * GLOW_SCALE);
+        layer.current.height = Math.ceil(height * GLOW_SCALE);
+      }
+      return graphContext(sharp.current);
     };
 
     const spread = () => {
       const source = sharp.current;
       if (!source) return;
       for (const layer of blurred) {
-        const context = layer.current?.getContext("2d");
+        const context = graphContext(layer.current);
         if (!context) continue;
-        context.clearRect(0, 0, source.width, source.height);
-        context.drawImage(source, 0, 0);
+        const { width, height } = context.canvas;
+        context.clearRect(0, 0, width, height);
+        context.drawImage(source, 0, 0, width, height);
       }
     };
 

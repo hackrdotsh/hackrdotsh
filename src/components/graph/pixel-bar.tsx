@@ -22,10 +22,12 @@ import { cn } from "~/lib/utils";
 import {
   DOT,
   easeOut,
+  graphContext,
   noise,
   PITCH,
   type Rgb,
   rgba,
+  scrolling,
   toRgb,
   useBloom,
   useOnScreen,
@@ -121,7 +123,7 @@ function Matrix({
     const ratio = window.devicePixelRatio || 1;
     element.width = width * ratio;
     element.height = height * ratio;
-    const context = element.getContext("2d");
+    const context = graphContext(element);
     const lights = bloom.resize(element.width, element.height);
     if (!context || !lights) return;
 
@@ -315,12 +317,22 @@ function Matrix({
     };
 
     const loop = (now: number) => {
+      // Off screen, draw nothing: a graph starts, scan and all, when it scrolls into view.
+      if (!onScreen.current) {
+        frame = 0;
+        previousTime = 0;
+        return;
+      }
       const busy =
         scanFrom.current === null || now - scanFrom.current < SCAN_MS;
       const hovering = spans.current.some(
         (span) => span.heat !== (target.current === span.key ? 1 : 0),
       );
-      if (busy || hovering || now - lastShimmer >= SHIMMER_MS) {
+      if (
+        busy ||
+        hovering ||
+        (now - lastShimmer >= SHIMMER_MS && !scrolling())
+      ) {
         lastShimmer = now;
         if (!draw(now)) {
           frame = 0;

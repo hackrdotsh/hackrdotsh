@@ -20,10 +20,12 @@ import { cn } from "~/lib/utils";
 import {
   DOT,
   easeOut,
+  graphContext,
   noise,
   PITCH,
   type Rgb,
   rgba,
+  scrolling,
   toRgb,
   useBloom,
   useOnScreen,
@@ -135,7 +137,7 @@ export function PixelArea({
     const ratio = window.devicePixelRatio || 1;
     element.width = width * ratio;
     element.height = height * ratio;
-    const context = element.getContext("2d");
+    const context = graphContext(element);
     const lights = bloom.resize(element.width, element.height);
     if (!context || !lights) return;
 
@@ -331,6 +333,12 @@ export function PixelArea({
 
     // Full speed while scanning, a hover fades, or the pointer moves; otherwise a slow shimmer while on screen.
     const loop = (now: number) => {
+      // Off screen, draw nothing: a graph starts, scan and all, when it scrolls into view.
+      if (!onScreen.current) {
+        frame = 0;
+        previousTime = 0;
+        return;
+      }
       const urgent =
         scanFrom.current === null ||
         now - scanFrom.current < SCAN_MS ||
@@ -339,7 +347,7 @@ export function PixelArea({
           (band) => band.heat !== (target.current === band.key ? 1 : 0),
         );
       let moving = true;
-      if (urgent || now - lastDraw >= SHIMMER_MS) {
+      if (urgent || (now - lastDraw >= SHIMMER_MS && !scrolling())) {
         lastDraw = now;
         moving = draw(now);
       }
