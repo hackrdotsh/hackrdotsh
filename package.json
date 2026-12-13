@@ -26,7 +26,7 @@
     "@cloudflare/workers-oauth-provider": "^1.3.0",
     "@convex-dev/better-auth": "file:patches/@convex-dev__better-auth@0.12.6.tgz",
     "@gsap/react": "^2.1.2",
-    "@hackr/design": "^0.1.1",
+    "@hackr/design": "^0.2.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@phosphor-icons/react": "^2.1.10",
     "@tailwindcss/typography": "^0.5.19",

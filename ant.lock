@@ -12,7 +12,7 @@
         "@cloudflare/workers-oauth-provider": "^1.3.0",
         "@convex-dev/better-auth": "file:patches/@convex-dev__better-auth@0.12.6.tgz",
         "@gsap/react": "^2.1.2",
-        "@hackr/design": "^0.1.1",
+        "@hackr/design": "^0.2.1",
         "@modelcontextprotocol/sdk": "^1.32.2",
         "@phosphor-icons/react": "^2.1.10",
         "@tailwindcss/typography": "^0.5.19",
@@ -68,7 +68,7 @@
       "@convex-dev/better-auth": "file:patches/@convex-dev__better-auth@0.12.6.tgz",
       "@edge-runtime/vm": "5.0.0",
       "@gsap/react": "2.1.2",
-      "@hackr/design": "0.1.1",
+      "@hackr/design": "0.2.1",
       "@modelcontextprotocol/sdk": "1.32.2",
       "@phosphor-icons/react": "2.1.10",
       "@tailwindcss/postcss": "4.3.5",
@@ -1324,8 +1324,8 @@
         "react": "required"
       }
     },
-    "@hackr/design@0.1.1": {
-      "integrity": "sha512-KjcPLouJYD8a1bS83tbVO29pKft6e4xRmAhU+hXa84hMwWM5iYoGElwysSxUWhUFk/6FyKq4Om8+1kPLRpIItg==",
+    "@hackr/design@0.2.1": {
+      "integrity": "sha512-5o9wnm3BXIE+FYmmNIO7KvXT5ucvuxH0wRJwE7akdq3i46DTKzTu3sDwFBJpXbvyByP2t/DHELFhPAp4tkrq/Q==",
       "dependencies": {
         "@base-ui/react": "1.9.0",
         "class-variance-authority": "0.7.1",
@@ -1336,17 +1336,22 @@
         "tailwind-merge": "3.7.3",
         "tailwindcss": "4.3.5"
       },
+      "optionalDependencies": {
+        "vite": "8.4.2"
+      },
       "peerDependencies": {
         "@base-ui/react": "^1.4.1",
         "react": "^19.2.0",
         "react-dom": "^19.2.0",
-        "tailwindcss": "^4.2.0"
+        "tailwindcss": "^4.2.0",
+        "vite": ">=7"
       },
       "peers": {
         "@base-ui/react": "required",
         "react": "required",
         "react-dom": "required",
-        "tailwindcss": "required"
+        "tailwindcss": "required",
+        "vite": "optional"
       }
     },
     "@hexagon/base64@1.1.28": {
