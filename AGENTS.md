@@ -71,6 +71,24 @@ public/            # Static assets
 - **Layout**: `RootLayout` wraps all pages with DM Sans and Departure Mono fonts, the `PageLoader`, the navbar, and the footer.
 - **Design system**: the shared tokens, base styles, dither patterns, and component classes (`btn`, `field`, `tag`, `rows`, `dither-frame`, `rule`, `lit-row`) come from the `@hackr/design` package, imported once in `src/app/globals.css` (`@hackr/design/styles.css`). Its components are imported from the package too: `@hackr/design/ui/*` (button, dialog, input, scroll-area, select, spinner, switch, tag, textarea), `@hackr/design/graph/*`, `@hackr/design/dither-hover`, `@hackr/design/lit-row`, and `@hackr/design/confirm-dialog`. Change shared pieces in the package (design.hackr.sh), publish, then `ant update @hackr/design`. `globals.css` keeps only what's specific to this site: the navbar spacing and JetBrains Mono code-font tokens, the Departure Mono `@font-face`, the glitch keyframes, `.label`, `.link-sweep`, `.row-hover`, and blog prose. Fonts load from Google Fonts (DM Sans with italics, JetBrains Mono) and `public/fonts`, not `@hackr/design/fonts.css`, whose DM Sans has no italics. `/admin/design-system` shows every token and component; add new ones there. The look is dark only, square-cornered, and built from dither. The components change colour and pattern instantly and only animate travel (button presses, the select highlight). Page motion lives outside them: `PageLoader` plays on load and fires `page-ready`, then `ScrambleText`, `DitherHover` and the glitch classes run. Everything inside `DitherInScope` (the page and footer) dithers in from top to bottom automatically, including content that loads later; see its target list, and use `data-dither-in` or `data-dither-skip` to opt an element in or out. Use `onPageReady` from `~/lib/page-ready` to start entrance animations, register `useGSAP` before use, and honour `prefers-reduced-motion`.
 
+## iOS app
+
+hackr.sh also has a native iOS app, hackr-hub, in the
+[ios.hackr.sh](https://github.com/hackrdotsh/ios.hackr.sh) repository (private),
+checked out beside this one at `../ios.hackr.sh`. It's one SwiftUI app with every
+hackr.sh site in it, drawn natively to look and behave exactly like the web,
+animations and interactions included.
+
+Make every UI change to this site there too, in the same piece of work. This
+site is the app's `hackr.` (`HubApp.hackr` in `Sources/hackr_hub/Hub/Hub.swift`),
+and its screens go in `Sources/hackr_hub/`. Build them from the shared design
+system in `Sources/HackrDesign/`, as this site builds on `@hackr/design`. For now
+the app shows this site as a placeholder; once its screens exist, change them
+whenever the web changes.
+
+See `../ios.hackr.sh/AGENTS.md` for how to build the app and check it against the
+web.
+
 ## UI Components
 
 Install all new UI components from **COSS UI** (`https://coss.com/ui`) instead of shadcn/ui. Do not use shadcn/ui as a source for any new component.
