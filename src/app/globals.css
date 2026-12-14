@@ -230,6 +230,14 @@
   content: "—  ";
 }
 
+.blog-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-top: 1.5em;
+  margin-bottom: 1.5em;
+}
+
 .blog-prose pre {
   background: var(--surface-1);
   padding: 1em 1.25em;

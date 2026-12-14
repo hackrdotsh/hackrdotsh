@@ -1,0 +1,176 @@
+---
+title: Building iPhone apps on NixOS, no Mac required
+description: How I build, install, screenshot and debug a SwiftUI app on a real iPhone from NixOS, and the flake template that does it
+date: 2026-12-14
+---
+
+One of the things I grappled with a lot when switching to Linux was compatibility. Windows has always had the games, and most of the dev tools I cared about came out on macOS first (if they came out for anything else at all). Linux was usually the last stop, and I'd gotten pretty used to the idea that if I wanted something new, I'd be waiting a while for it or I'd need to make it myself. With the advancements in AI recently, the latter has become a lot easier to justify doing since the barrier to good results has been lowered.
+
+Games got much better. Proton runs most of my Steam library now, and the holdouts are mostly games whose anti-cheat refuses to run on Linux. Dev tools are still a waiting game. A new terminal, AI coding app or design tool launches with a macOS build and a "Linux coming soon" note, and more often than not I've ended up making my own instead of waiting. That's how [Rexia](https://rexia.app/), my Rex client, came to be (shameless plug, go check it out).
+
+Then there's iOS development, which has never been "coming soon". It's macOS only, by design. Xcode only runs on a Mac, the iOS SDK ships inside Xcode, and every guide to building an iPhone app starts with "open Xcode". I still own an iPhone, and I wanted to build an app for it. The standard answer is "buy a Mac", but I like the Linux experience too much to go back, and I wasn't about to pay twice the price for a similarly specced Mac. Besides, my Framework 13 Pro feels very nice to use and has banger battery life.
+
+I only stumbled across [xtool](https://xtool.sh) by accident. I was asking AI what my options were if I didn't have access to a Mac, mostly expecting to be told to rent one in the cloud. Upon reading the fine details and searching things up myself in addition to what the AI told me, I found that building iOS apps on Linux was not only possible but very likely to be something I could do - and do well. xtool handles building, signing and installing the app with SwiftPM, no Xcode needed, and everything else could be filled in around it.
+
+So I built hackr-hub (this site's companion app) on that Framework, running NixOS. Building, signing, installing, launching, screenshots and lldb with breakpoints all run on Linux, against Minun, my personal iPhone Air. I've cleaned the setup into a template: [hackr/ios-dev-nixos](https://co.codes/hackr/ios-dev-nixos).
+
+```sh
+mkdir my-app
+cd my-app
+nix flake init -t git+https://git.co.codes/hackr/ios-dev-nixos.git
+nix develop
+xtool setup
+nix run .
+```
+
+That last command builds the app, installs it and opens it on the phone (with a bunch of additional steps you'll likely need to do and stumble through and figure out on your own).
+
+## What you still need from Apple
+
+Let's get this out of the way. You can skip the Mac, but you can't skip Apple.
+
+- `Xcode.xip`, downloaded from Apple's developer site. xtool pulls the iOS SDK out of it. To be clear, Xcode itself never runs.
+- An Apple account. A paid membership is what I have and according to what I asked AI (and have partially verified myself), it signs for longer (looks like about ~365 days) and unlocks push notifications. For something I'm doing regular updates on over the year - this is probably fine.
+- An iPhone (duh!) on USB, trusting the computer, with Developer Mode on.
+
+On the NixOS side you need flakes and `services.usbmuxd.enable = true;`, so tools can reach the phone over USB. Here's [the commit that added it to my config](https://co.codes/hackr/hackr-nixos/diff/8d6ac387bd717016a406a1fc15655fa42ef52792).
+
+## The three tools
+
+No single tool does the whole job, so the flake glues three together (man, I love Nix):
+
+- [xtool](https://xtool.sh) builds, signs and installs the app. It's a cross-platform replacement for the Xcode build pipeline, built on SwiftPM (how I've only just heard about this glorious tool actually baffles me considering it's been around since 20-freaking-17).
+- [go-ios](https://github.com/danielpaulus/go-ios) launches the app and takes screenshots. xtool can't launch apps on iOS 17 and later, because the launch service now sits behind a RemoteXPC tunnel that libimobiledevice can't open ([xtool#44](https://github.com/xtool-org/xtool/issues/44)). go-ios opens that tunnel in userspace, without root.
+- [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) taps, drags and types on the phone on iOS 27, and starts the phone's debug server for the swift.org lldb.
+
+Each `nix run` command wraps them. `nix run .` closes the running app, installs the new build, and launches it. `nix run .#debug` drops you into lldb attached to the app on the phone.
+
+## Why not nixpkgs' Swift
+
+This was the first wall. nixpkgs has Swift, and it can't build for iOS. Its clang is upstream LLVM, which rejects the Apple-specific flags in xtool's iOS build. The clang in the swift.org toolchain accepts them.
+
+The swift.org toolchain is built for Ubuntu, and xtool ships as an AppImage. With AI, patching either for Nix probably wouldn't have taken that long, but not patching them at all was still easier and faster. So the flake doesn't patch them. It unpacks both as is and runs them inside an Ubuntu-shaped root made with `buildFHSEnv`:
+
+```nix
+swift-toolchain = pkgs.stdenvNoCC.mkDerivation {
+  pname = "swift-toolchain";
+  version = versions.swift.version;
+  src = pkgs.fetchurl { /* the swift.org tarball */ };
+  dontPatchELF = true;
+  dontStrip = true;
+  dontFixup = true;
+  installPhase = ''mkdir -p "$out"; cp -a usr "$out/"'';
+};
+```
+
+Then came the fun part, finding out what Ubuntu has that NixOS doesn't. A few highlights:
+
+- lldb links against ncurses' `NCURSES6_*` symbol versions. nixpkgs' default ncurses is wide-only and doesn't have them, so the flake builds a narrow one with a separate libtinfo.
+- Debian names libedit's soname `libedit.so.2`. Upstream calls it `libedit.so.0`. The flake copies the library and patches the soname with `patchelf`.
+- The toolchain wants libxml2 2.13 and Python 3.12 specifically.
+
+None of this is hard once you know it. Finding it out meant a lot of `error while loading shared libraries`.
+
+The dev shell then puts small wrappers on PATH, so `swift`, `xtool` and `sourcekit-lsp` feel like normal commands even though each one runs in the FHS root. sourcekit-lsp goes through xtool's build server, so the editor understands the iOS build too.
+
+## Screenshots without touching the phone
+
+My favourite part of the setup has nothing to do with Nix. iOS reads `-key value` launch arguments into `UserDefaults.standard`, and go-ios can pass launch arguments and screenshot the screen. Together:
+
+```sh
+nix run .#shot -- shot.png -greeting "Hi from a launch argument"
+```
+
+That launches the app with the key `greeting` set to `Hi from a launch argument`, waits five seconds, and saves a screenshot. Build the app so a launch argument can open any screen, dialog or state, and you can check every one of them from the terminal without a single tap. That matters to me because my coding agents can run it too, look at the PNG, and fix the layout themselves.
+
+A screenshot shows layout, not animation or touch. It covers far more than I expected, though.
+
+## Tapping and typing from the terminal
+
+On iOS 27, even touch doesn't need my hands anymore. CoreDevice has a remote HID service (the one Xcode's device window uses to drive the phone), and [pymobiledevice3 11.77](https://github.com/doronz88/pymobiledevice3) can talk to it. The raw pymobiledevice3 commands are a mouthful, so the flake wraps each one in its own app:
+
+```sh
+nix run .#tap -- 0.3 0.16
+nix run .#drag -- 0.5 0.8 0.5 0.3
+nix run .#type -- Hello from NixOS
+nix run .#key -- backspace 5
+nix run .#button -- home
+```
+
+The numbers are just how far across and down the screen you want to touch (holding the phone upright), so `0.5 0.8 0.5 0.3` drags from near the bottom to near the top and scrolls down. To figure out where something is, take a screenshot and divide its position by the image's width and height. The phone needs Developer Mode on and the Developer Disk Image mounted, but the flake mounts it for you the first time after each restart.
+
+Taps and drags take about a second each. Typing is slower, since it starts a screen-mirroring session for each command, which takes a few seconds and briefly holds the camera and microphone.
+
+The part I'm most excited about is `steps`, which runs a whole flow from a file, one step a line, with launches, waits and screenshots mixed in:
+
+```text
+# Open the app with a launch argument, as for shot.
+launch -greeting Hi
+wait 5
+tap 0.3 0.16
+drag 0.5 0.8 0.5 0.3
+tap 0.5 0.36
+type Hello from NixOS
+key backspace 5
+shot after.png
+```
+
+```sh
+nix run .#steps -- flow.txt
+```
+
+I gave it a go on Minun (running iOS 27.2.1) and it honestly just worked. It opened a page, scrolled, typed into a field, cleared it, and took a screenshot at each step along the way. That's a full poke the app, screenshot it, check the result loop that my agents can run on their own, without anyone picking up the phone.
+
+And when I do want to use the phone myself without picking it up, `nix run .#mirror` shows its live screen in the browser at `http://127.0.0.1:8080/`, and taps and typing in there go straight to the phone.
+
+![An iPhone notification from Device Hub: "This device was viewed remotely from Mac"](/blog/ios-development-on-nixos/device-hub-notification.jpg)
+
+It's kind of funny how this claims it's coming from a Mac but it's totally coming from NixOS.
+
+Animations are next on my list. The same mirroring service can record the screen too, so in theory an agent could capture a few seconds of video and check the motion frame by frame:
+
+```sh
+pymobiledevice3 developer core-device display start-video-stream clip.rtp --duration 5
+```
+
+That writes raw RTP packets, which a script in pymobiledevice3's repo (`misc/rtp_dump.py`) turns into an H.265 file that ffmpeg can split into frames. I haven't wired it into the template yet, and pymobiledevice3's own notes say its live viewer (the one behind `mirror`) smears under heavy motion, which is exactly when you'd want to look closely. So for now I still check animations on Minun with my own eyes.
+
+## Debugging was the hard part
+
+Getting lldb to stop at a breakpoint in my Swift code on the phone took longer than everything else combined. It was heavily assisted by AI and it had my Framework 13 Pro wishing it was never manufactured. I won't lie - I'm still working through the details of trying to understand how debugging works truly so the next couple paragraphs are my best attempt.
+
+**A debug server.** nixpkgs' pymobiledevice3 is too old for the debug services in iOS 17 and later. The flake pins a newer one, with hashes, and installs it into `~/.cache` on first use. It starts the phone's debugserver, forwards it to a local port through a userspace tunnel, and launches the app suspended.
+
+**The phone's system libraries on disk.** Without them, lldb reads every system library out of the app's memory over the tunnel (which on basic operations took like 160s for each operation). Xcode avoids this by copying them once per iOS version, so the flake does the same: it downloads the dyld shared cache (about 7 GB) and extracts it with [ipsw](https://github.com/blacktop/ipsw) (take me back to the good ol' days of iOS jailbreaking 😭) into the same `iOS DeviceSupport` path Xcode uses. Off macOS, lldb only finds that path if you hand it over with `platform select remote-ios --sysroot`.
+
+**Hiding Linux from lldb.** This one took the longest to find. lldb's Swift resource directory is the toolchain's Linux one, not the iOS one the app was built against. The Linux module maps for `CoreFoundation`, `dispatch` and two Foundation shims shadow the iOS SDK's modules of the same names, so `po` couldn't import the app's module at all. The fix is a second FHS root for lldb that mounts an empty tmpfs over each of those directories (for those of you who are following along - this is the area that I'm least knowledgeable about and the one I'm still trying to figure out):
+
+```nix
+lldb-fhs = mkFhs "ios-dev-lldb-fhs" (pkgs.lib.concatMap (directory: [
+  "--tmpfs" "${swift-toolchain}/usr/lib/swift/${directory}"
+]) linuxOnlyModuleMaps);
+```
+
+Its wrapper also runs `trap "" INT` before starting lldb, so Ctrl+C pauses the app instead of killing bubblewrap and lldb with it.
+
+Now it works like you'd hope:
+
+```text
+$ nix run .#debug
+(lldb) breakpoint set -f ContentView.swift -l 12
+(lldb) continue
+```
+
+## Traps I fell into
+
+- Installing over a running copy of the app makes xtool hang right after the transfer. `nix run .` kills the app first with `ios kill`.
+- `buildFHSEnv` starts bubblewrap with `--die-with-parent`, and bubblewrap dies when the *thread* that started it exits, not the process. Launch the tools straight from a multithreaded program, such as a terminal multiplexer, and they vanish at random. Start them from a shell or script.
+- Swift 6 strict concurrency applies. `ISO8601DateFormatter` isn't `Sendable`; `Date.ISO8601FormatStyle` is.
+
+`docs/notes.md` in [the repo](https://co.codes/hackr/ios-dev-nixos) covers more of what came up building hackr-hub: app icons without an asset catalog, background refresh, sign-in with `ASWebAuthenticationSession`, contacts, photos and files.
+
+## Try it
+
+The template is tested with xtool 1.24.0, Swift 6.4.2 and iOS 27, on x86_64 Linux. The flake has aarch64 builds of everything too, but I haven't tried them on an ARM machine yet. It should work on any Linux distro with Nix and usbmuxd, not only NixOS. Grab it from [co.codes/hackr/ios-dev-nixos](https://co.codes/hackr/ios-dev-nixos), set your bundle ID in `xtool.yml`, and run `nix run .`.
+
+If something breaks on your phone or your distro, try and reach out to me through the email link at the bottom of this page whilst I get co.codes into general availability. If this garnishes enough interest, I might consider moving this repository to GitH*b.
