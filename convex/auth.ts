@@ -2,6 +2,8 @@ import { passkey } from "@better-auth/passkey";
 import { createClient, type GenericCtx } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { type BetterAuthOptions, betterAuth } from "better-auth/minimal";
+import { bearer } from "better-auth/plugins/bearer";
+import { oneTimeToken } from "better-auth/plugins/one-time-token";
 import { ConvexError, v } from "convex/values";
 import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
@@ -82,6 +84,10 @@ export const createAuthOptions = (ctx: GenericCtx<DataModel>) =>
         },
       }),
       convex({ authConfig }),
+      // The iOS app signs in on /app-sign-in, which hands it the session as
+      // a one-time token; it sends the session back as a Bearer header.
+      oneTimeToken({ expiresIn: 3 }),
+      bearer(),
     ],
   }) satisfies BetterAuthOptions;
 
