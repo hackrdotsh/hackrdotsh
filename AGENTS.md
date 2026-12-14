@@ -81,10 +81,11 @@ animations and interactions included.
 
 Make every UI change to this site there too, in the same piece of work. This
 site is the app's `hackr.` (`HubApp.hackr` in `Sources/hackr_hub/Hub/Hub.swift`),
-and its screens go in `Sources/hackr_hub/`. Build them from the shared design
-system in `Sources/HackrDesign/`, as this site builds on `@hackr/design`. For now
-the app shows this site as a placeholder; once its screens exist, change them
-whenever the web changes.
+and its screens are in `Sources/hackr_hub/Hackr/`, built from the shared design
+system in `Sources/HackrDesign/`, as this site builds on `@hackr/design`. The app
+shows the public site (home, showcase, blog, resume, vouches and guestbook); the
+admin area and signing in aren't in it yet. After a blog post changes, run
+`node scripts/sync-hackr.mjs ../hackr.sh` there.
 
 See `../ios.hackr.sh/AGENTS.md` for how to build the app and check it against the
 web.
