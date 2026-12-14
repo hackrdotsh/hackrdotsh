@@ -11,6 +11,8 @@ interface PostMeta {
   title: string;
   description: string;
   date: string;
+  /** The date as `YYYY-MM-DD`. */
+  day: string;
 }
 
 interface Post {
@@ -34,6 +36,10 @@ const posts: Record<string, Post> = Object.fromEntries(
           title: data.title ?? slug,
           description: data.description ?? "",
           date: String(data.date ?? ""),
+          day:
+            data.date instanceof Date
+              ? data.date.toISOString().slice(0, 10)
+              : String(data.date ?? ""),
         },
         content,
       },
