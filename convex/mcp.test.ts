@@ -201,3 +201,86 @@ test("MCP credential reads content and can update only the three allowed record 
     vi.unstubAllEnvs();
   }
 });
+
+test("every MCP tool call is logged with the calling app, and old calls expire", async () => {
+  const t = convexTest(schema, modules);
+  const token = "local-test-only";
+  vi.stubEnv("PORTFOLIO_MCP_TOKEN", token);
+  try {
+    function call(name: string, args: unknown) {
+      return t.fetch("/mcp", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "X-Portfolio-Access": "manage",
+          "X-Portfolio-Client-Id": "client-1",
+          "X-Portfolio-Client-Name": encodeURIComponent("Résumé agent"),
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name, arguments: args },
+        }),
+      });
+    }
+    await t.run((ctx) =>
+      ctx.db.insert("mcpCalls", {
+        createdAt: Date.now() - 31 * 86_400_000,
+        clientId: "client-1",
+        client: "Résumé agent",
+        tool: "list_records",
+        arguments: "{}",
+        ok: true,
+        result: "[]",
+        durationMs: 1,
+      }),
+    );
+    expect((await call("list_records", { table: "vouches" })).status).toBe(200);
+    expect((await call("no_such_tool", { anything: 1 })).status).toBe(200);
+
+    const log = (path: string, credential = token) =>
+      t.fetch(path, { headers: { authorization: `Bearer ${credential}` } });
+    expect((await log("/mcp/calls", "wrong")).status).toBe(401);
+    const page = await (await log("/mcp/calls")).json();
+    expect(
+      page.calls.map(
+        (row: {
+          tool: string;
+          ok: boolean;
+          client: string;
+          client_id: string;
+          arguments: string;
+        }) => ({
+          tool: row.tool,
+          ok: row.ok,
+          client: row.client,
+          client_id: row.client_id,
+          arguments: row.arguments,
+        }),
+      ),
+    ).toEqual([
+      {
+        tool: "no_such_tool",
+        ok: false,
+        client: "Résumé agent",
+        client_id: "client-1",
+        arguments: '{"anything":1}',
+      },
+      {
+        tool: "list_records",
+        ok: true,
+        client: "Résumé agent",
+        client_id: "client-1",
+        arguments: '{"table":"vouches"}',
+      },
+    ]);
+    // The 31-day-old call is gone: saving a call drops expired ones.
+    expect(page.calls[0].result).toMatch(/no_such_tool not found/);
+    expect(page.more).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

@@ -14,6 +14,7 @@ import type * as guestbook from "../guestbook.js";
 import type * as http from "../http.js";
 import type * as jobPostings from "../jobPostings.js";
 import type * as mcp from "../mcp.js";
+import type * as mcpCalls from "../mcpCalls.js";
 import type * as passkeyHooks from "../passkeyHooks.js";
 import type * as portfolio from "../portfolio.js";
 import type * as projects from "../projects.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   jobPostings: typeof jobPostings;
   mcp: typeof mcp;
+  mcpCalls: typeof mcpCalls;
   passkeyHooks: typeof passkeyHooks;
   portfolio: typeof portfolio;
   projects: typeof projects;

@@ -126,6 +126,58 @@ async function authorize(req: Request, env: PortfolioEnv, oauth: OAuthHelpers) {
   }
 }
 
+/** A call from Convex's log, in the shape every app's log uses. */
+interface LoggedCall {
+  id: string;
+  created_at: string;
+  client: string;
+  tool: string;
+  arguments: string;
+  ok: boolean;
+  result: string;
+  duration_ms: number;
+}
+
+/** JSON indented for reading. Anything else, or JSON cut short, as it is. */
+function readable(text: string) {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
+}
+
+function callItem(call: LoggedCall) {
+  const at = `${call.created_at.slice(0, 19).replace("T", " ")} UTC`;
+  const failed = call.ok ? "" : ` · <strong class="failed">Failed</strong>`;
+  return `<li><details><summary><time datetime="${escapeHtml(call.created_at)}">${at}</time><h2><code>${escapeHtml(call.tool)}</code></h2><p>${escapeHtml(call.client)} · ${call.duration_ms} ms${failed}</p></summary>
+<dl><dt>Arguments</dt><dd><pre>${escapeHtml(readable(call.arguments))}</pre></dd><dt>${call.ok ? "Reply" : "Error"}</dt><dd><pre>${escapeHtml(readable(call.result))}</pre></dd></dl></details></li>`;
+}
+
+/** Every tool call MCP clients made, newest first, a page at a time. */
+async function callLog(env: PortfolioEnv, url: URL) {
+  const title = `<h2 class="section">Calls</h2>`;
+  const cursor = url.searchParams.get("calls") ?? "";
+  const response = env.PORTFOLIO_MCP_TOKEN
+    ? await fetch(
+        convexUrl(env, `/mcp/calls?cursor=${encodeURIComponent(cursor)}`),
+        { headers: { Authorization: `Bearer ${env.PORTFOLIO_MCP_TOKEN}` } },
+      )
+    : null;
+  if (!response?.ok) return `${title}<p>The call log is unavailable.</p>`;
+  const page = (await response.json()) as {
+    calls: LoggedCall[];
+    more: boolean;
+    cursor: string;
+  };
+  const older = page.more
+    ? `<a href="?calls=${encodeURIComponent(page.cursor)}">Older calls</a>`
+    : "";
+  return page.calls.length
+    ? `${title}<ul class="calls">${page.calls.map(callItem).join("")}</ul>${older}`
+    : `${title}<p>No calls yet.</p>`;
+}
+
 async function manage(req: Request, env: PortfolioEnv, oauth: OAuthHelpers) {
   const userId = await owner(req, env);
   if (userId instanceof Response) return userId;
@@ -153,16 +205,35 @@ async function manage(req: Request, env: PortfolioEnv, oauth: OAuthHelpers) {
     ? `<a href="?cursor=${encodeURIComponent(page.cursor)}">Next page</a>`
     : "";
   return accessPage(
-    "MCP authorizations",
+    "MCP",
     `<dl><dt>Server URL</dt><dd><code>${escapeHtml(url.origin)}/mcp</code></dd></dl>
-${items.length ? `<ul>${items.join("")}</ul>` : "<h2>No connected clients</h2><p>Add the server URL in your MCP client and choose OAuth. After you approve access, the client appears here.</p>"}${more}`,
+${items.length ? `<ul>${items.join("")}</ul>` : "<h2>No connected clients</h2><p>Add the server URL in your MCP client and choose OAuth. After you approve access, the client appears here.</p>"}${more}
+${await callLog(env, url)}`,
   );
+}
+
+/** Who's calling /mcp, for the call log: an OAuth client or the manual token. */
+interface Caller {
+  id: string;
+  name: string;
+}
+
+const MANUAL_CALLER: Caller = { id: "manual", name: "Manual token" };
+
+async function oauthCaller(
+  env: PortfolioEnv,
+  clientId: string | undefined,
+): Promise<Caller> {
+  if (!clientId) return { id: "", name: "Unknown app" };
+  const client = await env.OAUTH_PROVIDER?.lookupClient(clientId);
+  return { id: clientId, name: client?.clientName || clientId };
 }
 
 async function forward(
   request: Request,
   env: PortfolioEnv,
   manageRecords: boolean,
+  caller: Caller,
 ) {
   if (request.method !== "POST")
     return new Response(null, { status: 405, headers: { Allow: "POST" } });
@@ -171,6 +242,9 @@ async function forward(
   const headers = new Headers({
     Authorization: `Bearer ${env.PORTFOLIO_MCP_TOKEN}`,
     "X-Portfolio-Access": manageRecords ? "manage" : "update",
+    "X-Portfolio-Client-Id": caller.id,
+    // Encoded, since a client can name itself anything and headers are Latin-1.
+    "X-Portfolio-Client-Name": encodeURIComponent(caller.name),
   });
   for (const name of ["accept", "content-type", "mcp-protocol-version"]) {
     const value = request.headers.get(name);
@@ -216,12 +290,12 @@ export async function portfolioRequest(
       actual.length === expected.length &&
       timingSafeEqual(actual, expected)
     )
-      return forward(req, env, true);
+      return forward(req, env, true, MANUAL_CALLER);
   }
   const provider = new OAuthProvider<PortfolioEnv>({
     apiRoute: "/mcp",
     apiHandler: {
-      fetch: (
+      fetch: async (
         request: Request,
         bindings: PortfolioEnv,
         context: OAuthResourceContext<unknown>,
@@ -234,6 +308,7 @@ export async function portfolioRequest(
                 context.props !== null &&
                 "manageRecords" in context.props &&
                 context.props.manageRecords === true,
+              await oauthCaller(bindings, context.auth.clientId),
             )
           : insufficientScope(context.auth, ["portfolio"]),
     },

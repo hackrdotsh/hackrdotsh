@@ -54,4 +54,15 @@ export default defineSchema({
     isOwner: v.boolean(),
     createdAt: v.number(),
   }).index("by_createdAt", ["createdAt"]),
+  // Every tool call an MCP client makes, for /admin/mcp. Kept for 30 days.
+  mcpCalls: defineTable({
+    createdAt: v.number(),
+    clientId: v.string(),
+    client: v.string(),
+    tool: v.string(),
+    arguments: v.string(),
+    ok: v.boolean(),
+    result: v.string(),
+    durationMs: v.number(),
+  }).index("by_createdAt", ["createdAt"]),
 });

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { internal } from "./_generated/api";
 import type { Id, TableNames } from "./_generated/dataModel";
 import { httpAction } from "./_generated/server";
+import { fromMcpCall, logCalls, PAGE, toMcpCall } from "./mcpCalls";
 
 // Convex validates the ID against the specific table inside each mutation.
 const recordId = <T extends TableNames>() =>
@@ -59,14 +60,49 @@ const jobFields = z.strictObject({
   postingPostedAt: z.number().optional(),
 });
 
-export const handle = httpAction(async (ctx, request) => {
+/** Whether the request carries the Worker's token, which only the Worker holds. */
+function fromWorker(request: Request) {
   const token = process.env.PORTFOLIO_MCP_TOKEN;
-  if (!token || request.headers.get("authorization") !== `Bearer ${token}`) {
-    return new Response(null, {
-      status: 401,
-      headers: { "WWW-Authenticate": "Bearer" },
-    });
+  return (
+    Boolean(token) && request.headers.get("authorization") === `Bearer ${token}`
+  );
+}
+
+const unauthorized = () =>
+  new Response(null, {
+    status: 401,
+    headers: { "WWW-Authenticate": "Bearer" },
+  });
+
+/** The calling app, as the Worker names it: an OAuth client or the manual token. */
+function caller(request: Request) {
+  const id = request.headers.get("X-Portfolio-Client-Id") ?? "";
+  try {
+    const name = decodeURIComponent(
+      request.headers.get("X-Portfolio-Client-Name") ?? "",
+    );
+    return { id, name: name || id || "Unknown app" };
+  } catch {
+    return { id, name: id || "Unknown app" };
   }
+}
+
+/** A page of the call log, for /admin/mcp. */
+export const calls = httpAction(async (ctx, request) => {
+  if (!fromWorker(request)) return unauthorized();
+  const cursor = new URL(request.url).searchParams.get("cursor");
+  const page = await ctx.runQuery(internal.mcpCalls.list, {
+    paginationOpts: { numItems: PAGE, cursor: cursor || null },
+  });
+  return Response.json({
+    calls: page.page.map(toMcpCall),
+    more: !page.isDone,
+    cursor: page.continueCursor,
+  });
+});
+
+export const handle = httpAction(async (ctx, request) => {
+  if (!fromWorker(request)) return unauthorized();
   const origin = request.headers.get("origin");
   if (
     origin &&
@@ -76,6 +112,17 @@ export const handle = httpAction(async (ctx, request) => {
     return new Response(null, { status: 403 });
   }
   const server = new McpServer({ name: "hackr-portfolio", version: "1.0.0" });
+  const client = caller(request);
+  logCalls(
+    server,
+    () => client.name,
+    async (call) => {
+      await ctx.runMutation(
+        internal.mcpCalls.save,
+        fromMcpCall({ ...call, client_id: client.id }),
+      );
+    },
+  );
   server.registerTool(
     "list_records",
     {
