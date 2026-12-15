@@ -111,10 +111,20 @@ Install all new UI components from **COSS UI** (`https://coss.com/ui`) instead o
 - **Security `overrides`** in `package.json` pin patched transitive dependencies. Keep them unless the resolved dependency tree no longer needs them; run `ant run audit` after changes. The `@tailwindcss/typography` entry isn't a security pin: Ant can't parse that package's `insiders` peer range, so it points the peer at the root's `tailwindcss` range. The `shadcn` CLI is not installed. Existing switch state variants come from `@hackr/design/styles.css`, without a CLI runtime dependency.
 - **MDX blog posts** are read from `content/` via `fs` + `gray-matter` (no `@next/mdx` — vinext doesn't run webpack loaders).
 
-<!-- convex-ai-start -->
-This project uses [Convex](https://convex.dev) as its backend.
+<!-- BEGIN:convex-agent-rules -->
 
-When working on Convex code, **always read `convex/_generated/ai/guidelines.md` first** for important guidelines on how to correctly use Convex APIs and patterns. The file contains rules that override what you may have learned about Convex from training data.
+## This is NOT the Convex you know
 
-Convex agent skills for common tasks can be installed by running `npx convex ai-files install`.
-<!-- convex-ai-end -->
+<!-- prettier-ignore -->
+This version of Convex may differ from your training data: APIs, conventions and
+recommended components may all have changed. Before writing any Convex code,
+read `node_modules/convex/docs/what-to-use-when.md` first, then the relevant
+guide in `node_modules/convex/docs/`. They match the installed version.
+
+`node_modules/convex/docs/index.md` lists every page.
+
+`npx convex dev` adds this block back if it's removed, so commit it with your
+work.
+
+<!-- To turn this off, run npx convex ai-files disable. -->
+<!-- END:convex-agent-rules -->
